@@ -121,12 +121,17 @@ function DocumentView({
               <Row
                 key={`${row.vatRate}-${row.natura ?? ""}`}
                 label={
-                  row.natura
-                    ? [row.natura, row.reference?.trim()].filter(Boolean).join(" · ")
-                    : t("received.view.vatSummaryRow", {
-                        vat: vatLabel(row.vatRate, row.natura),
-                        taxable: amount(row.taxable),
-                      })
+                  <>
+                    {t("received.view.vatSummaryRow", {
+                      vat: row.natura ? "0%" : vatLabel(row.vatRate, row.natura),
+                      taxable: amount(row.taxable),
+                    })}
+                    {row.natura ? (
+                      <span className="block text-xs">
+                        {[row.natura, row.reference?.trim()].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
+                  </>
                 }
               >
                 {amount(row.vat)}

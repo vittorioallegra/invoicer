@@ -25,6 +25,7 @@ import type { InvoiceState, PaymentState } from "../../shared/invoice-state";
 import { INVOICE_STATES } from "../../shared/invoice-state";
 import { formatInvoiceNumber, resolveImportedNumber } from "../../shared/numbering";
 import { makeError } from "../problem";
+import { nextFreeNumber } from "./numbering";
 
 interface InvoiceRow {
   id: string;
@@ -279,46 +280,67 @@ async function summarize(
       .first();
     if (!higher) releasable.add(row.id);
   }
-  // The number asked for on an unsent invoice is shown as it will be printed.
+  // An unsent invoice shows the number it will be printed with: the one asked for, else the one
+  // the editor proposes (the next free one of its series, in the year of its issue date).
+  const unsent = (row: InvoiceRow) => row.number_raw === null && row.source === "app";
   const affixes = new Map<string, { prefix: string | null; suffix: string | null }>();
-  if (shown.some((row) => row.number_raw === null && row.requested_number_int !== null)) {
+  let defaultSeries = "";
+  if (shown.some(unsent)) {
     const { results: series } = await db
-      .prepare("SELECT id, prefix, suffix FROM numbering_series")
-      .all<{ id: string; prefix: string | null; suffix: string | null }>();
-    for (const entry of series) affixes.set(entry.id, entry);
+      .prepare("SELECT id, prefix, suffix, is_default FROM numbering_series")
+      .all<{ id: string; prefix: string | null; suffix: string | null; is_default: number }>();
+    for (const entry of series) {
+      affixes.set(entry.id, entry);
+      if (entry.is_default === 1) defaultSeries = entry.id;
+    }
   }
-  return shown.map((row) => ({
-    id: row.id,
-    source: row.source,
-    documentType: row.document_type,
-    state: row.state,
-    paymentFlag: effectivePayment(row, today),
-    clientName: row.client_name,
-    number: row.number_raw,
-    requestedNumber:
-      row.number_raw === null && row.requested_number_int !== null
-        ? formatInvoiceNumber(
-            (row.series_id ? affixes.get(row.series_id) : undefined) ?? {
-              prefix: null,
-              suffix: null,
-            },
-            row.requested_number_int,
-          )
-        : null,
-    year: row.year,
-    issueDate: row.issue_date,
-    invoiceDate: row.planned_date,
-    dueDate: row.due_date,
-    currency: row.currency,
-    totalCents: row.total_cents,
-    numberReserved: reserved.has(row.id),
-    releasable: releasable.has(row.id),
-    linkedInvoiceId: row.linked_invoice_id,
-    rejectionDeadline: rejections.get(row.id)?.deadline ?? null,
-    vatCents: taxes.get(row.id)?.vatCents ?? null,
-    contributionCents: taxes.get(row.id)?.contributionCents ?? null,
-    ritenutaCents: taxes.get(row.id)?.ritenutaCents ?? null,
-  }));
+  const proposals = new Map<string, number>();
+  const printedNumber = async (row: InvoiceRow): Promise<string | null> => {
+    if (!unsent(row)) return null;
+    const seriesId = affixes.has(row.series_id) ? row.series_id : defaultSeries;
+    let progressive = row.requested_number_int;
+    if (progressive === null) {
+      const date = row.planned_date && row.planned_date <= today ? row.planned_date : today;
+      const key = `${date.slice(0, 4)}|${seriesId}`;
+      let next = proposals.get(key);
+      if (next === undefined) {
+        next = await nextFreeNumber(db, Number(date.slice(0, 4)), seriesId);
+        proposals.set(key, next);
+      }
+      progressive = next;
+    }
+    return formatInvoiceNumber(
+      affixes.get(seriesId) ?? { prefix: null, suffix: null },
+      progressive,
+    );
+  };
+  const summaries: InvoiceSummary[] = [];
+  for (const row of shown) {
+    summaries.push({
+      id: row.id,
+      source: row.source,
+      documentType: row.document_type,
+      state: row.state,
+      paymentFlag: effectivePayment(row, today),
+      clientName: row.client_name,
+      number: row.number_raw,
+      requestedNumber: await printedNumber(row),
+      year: row.year,
+      issueDate: row.issue_date,
+      invoiceDate: row.planned_date,
+      dueDate: row.due_date,
+      currency: row.currency,
+      totalCents: row.total_cents,
+      numberReserved: reserved.has(row.id),
+      releasable: releasable.has(row.id),
+      linkedInvoiceId: row.linked_invoice_id,
+      rejectionDeadline: rejections.get(row.id)?.deadline ?? null,
+      vatCents: taxes.get(row.id)?.vatCents ?? null,
+      contributionCents: taxes.get(row.id)?.contributionCents ?? null,
+      ritenutaCents: taxes.get(row.id)?.ritenutaCents ?? null,
+    });
+  }
+  return summaries;
 }
 
 export const FINALISED_STATES = ["sending", "sent", "delivered", "not_delivered"];

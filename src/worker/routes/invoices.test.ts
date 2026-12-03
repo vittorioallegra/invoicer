@@ -514,6 +514,21 @@ describe("invoice number on the invoice", () => {
     expect(list.find((entry) => entry.id === plain.id)?.requestedNumber).toBe("300");
   });
 
+  it("lists the proposed number for an unsent invoice that asked for none, as the editor shows it", async () => {
+    const created = await owner.json<{ series: { id: string } }>("/api/numbering-series", {
+      body: { name: "Lugano", prefix: "", suffix: "/LU" },
+    });
+    const swiss = await create({ seriesId: created.body.series.id });
+    const plain = await create({});
+    const list = (
+      await owner.json<{ invoices: { id: string; requestedNumber: string | null }[] }>(
+        "/api/invoices?scope=to_issue",
+      )
+    ).body.invoices;
+    expect(list.find((entry) => entry.id === swiss.id)?.requestedNumber).toBe("1/LU");
+    expect(list.find((entry) => entry.id === plain.id)?.requestedNumber).toMatch(/^\d+$/);
+  });
+
   it("stores the requested number on a draft, drops an unusable one and clears an empty one", async () => {
     const invoice = await create({ requestedNumber: 300 });
     expect(invoice.requestedNumber).toBe(300);

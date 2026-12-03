@@ -88,7 +88,7 @@ describe("StoredInvoiceView", () => {
     expect(doc.querySelector("input, select, textarea, button")).toBeNull();
   });
 
-  it("names a natura and its legal reference in the VAT summary instead of the taxable amount", async () => {
+  it("shows 0% on the taxable amount and the natura with its legal reference below", async () => {
     await show({
       lines: [{ ...emptyLine(), description: "Export", price: "100,00", vat: "natura:N2.1" }],
       naturaTexts: { "N2.1": "Non imponibile ai sensi dell'art.7 ter D.P.R. 633/72" },
@@ -97,7 +97,7 @@ describe("StoredInvoiceView", () => {
     expect(textOf(summary)).toContain(
       "N2.1 · Non imponibile ai sensi dell'art.7 ter D.P.R. 633/72",
     );
-    expect(textOf(summary)).not.toContain(" on ");
+    expect(textOf(summary)).toContain("0% on € 100.00");
   });
 
   it("renders stored text as text, never as markup", async () => {

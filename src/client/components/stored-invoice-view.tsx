@@ -144,14 +144,19 @@ export function StoredInvoiceView({
               <Row
                 key={group.key}
                 label={
-                  group.natura
-                    ? [group.natura, view.naturaTexts[group.natura]?.trim()]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : t("received.view.vatSummaryRow", {
-                        vat: vatText(group.vatRateBp, group.natura) ?? "",
-                        taxable: money(group.taxableCents),
-                      })
+                  <>
+                    {t("received.view.vatSummaryRow", {
+                      vat: group.natura ? "0%" : (vatText(group.vatRateBp, group.natura) ?? ""),
+                      taxable: money(group.taxableCents),
+                    })}
+                    {group.natura ? (
+                      <span className="block text-xs">
+                        {[group.natura, view.naturaTexts[group.natura]?.trim()]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    ) : null}
+                  </>
                 }
               >
                 {money(group.vatCents)}
