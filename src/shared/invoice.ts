@@ -473,6 +473,8 @@ export interface InvoiceRecord {
   editorForm: unknown;
   /** Number reserved but nothing handed to the PEC yet: the invoice can still be deleted. */
   numberReserved: boolean;
+  /** Handed over without the PEC: the owner uploaded the XML on the Agenzia delle Entrate website. */
+  sentManually: boolean;
   rejection: RejectionInfo | null;
   /** A reissue draft already exists for this rejected_expired invoice. */
   reissuedById: string | null;

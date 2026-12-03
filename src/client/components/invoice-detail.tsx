@@ -3,20 +3,27 @@ import { Send } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { InvoiceRecord } from "../../shared/invoice";
-import { manualHandedOver, manualOutcome, transmissionsQuery } from "../lib/invoices-api";
+import { courtesyEmailQuery } from "../lib/courtesy-email-api";
+import {
+  manualDelivered,
+  manualHandedOver,
+  reopenInvoice,
+  transmissionsQuery,
+} from "../lib/invoices-api";
 import { useOnline } from "../lib/online";
 import { SendError, SendSheet } from "./send-sheet";
 import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
-import { Field } from "./ui/field";
-import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
 import { toast } from "./ui/toast";
 
 export interface InvoiceDetailProps {
   record: InvoiceRecord;
   clientName: string;
   totalLabel: string;
+  /** The PEC can send: Send goes out by PEC; otherwise the owner uploads the XML on the website. */
+  sendReady: boolean;
+  /** Called once an invoice was taken back to a draft, before its data is reloaded. */
+  onReopened?: () => void;
 }
 
 /**
@@ -24,15 +31,18 @@ export interface InvoiceDetailProps {
  * completed or whose outcome is unknown, the SdI outcome, the manual AdE channel. It renders
  * nothing once the invoice is delivered or not delivered.
  */
-export function InvoiceDetail({ record, clientName, totalLabel }: InvoiceDetailProps) {
+export function InvoiceDetail({
+  record,
+  clientName,
+  totalLabel,
+  sendReady,
+  onReopened,
+}: InvoiceDetailProps) {
   const { t, i18n } = useTranslation();
   const online = useOnline();
   const queryClient = useQueryClient();
   const info = useQuery(transmissionsQuery(record.id));
   const [sendOpen, setSendOpen] = useState(false);
-  const [rejectCode, setRejectCode] = useState("");
-  const [rejectText, setRejectText] = useState("");
-  const [rejecting, setRejecting] = useState(false);
 
   const refresh = async () => {
     await Promise.all([
@@ -45,9 +55,17 @@ export function InvoiceDetail({ record, clientName, totalLabel }: InvoiceDetailP
     mutationFn: () => manualHandedOver(record.id),
     onSuccess: refresh,
   });
-  const outcome = useMutation({
-    mutationFn: (body: Parameters<typeof manualOutcome>[1]) => manualOutcome(record.id, body),
+  const delivered = useMutation({
+    mutationFn: () => manualDelivered(record.id),
     onSuccess: refresh,
+    onError: () => toast.error(t("common.error")),
+  });
+  const reopen = useMutation({
+    mutationFn: () => reopenInvoice(record.id),
+    onSuccess: async () => {
+      onReopened?.();
+      await refresh();
+    },
     onError: () => toast.error(t("common.error")),
   });
 
@@ -58,6 +76,9 @@ export function InvoiceDetail({ record, clientName, totalLabel }: InvoiceDetailP
     new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(ms);
   const state = record.state;
   const manualSent = state === "sent" && latest?.channel === "manual";
+  // The courtesy email already told the client: then "Delivered" has nothing left to add.
+  const courtesy = useQuery({ ...courtesyEmailQuery(record.id), enabled: manualSent });
+  const emailSent = courtesy.data?.log.some((entry) => entry.status === "sent") ?? false;
 
   if (state !== "sending" && state !== "sent" && state !== "rejected") return null;
 
@@ -79,25 +100,43 @@ export function InvoiceDetail({ record, clientName, totalLabel }: InvoiceDetailP
               ) : null}
             </Banner>
           ) : null}
-          {latest?.outcome === "none" || (latest?.outcome === "unknown" && retry?.allowed) ? (
+          {latest?.outcome === "unknown" && retry?.allowed ? (
             <div className="flex flex-wrap gap-3">
               <Button disabled={!online} onClick={() => setSendOpen(true)}>
                 <Send aria-hidden />
-                {t(latest?.outcome === "unknown" ? "detail.resendNew" : "invoice.actions.send")}
+                {t("detail.resendNew")}
               </Button>
-              {latest?.outcome === "none" ? (
-                <Button
-                  variant="secondary"
-                  disabled={!online || handover.isPending}
-                  onClick={() => handover.mutate()}
-                >
-                  {t("detail.manualHandedOver")}
-                </Button>
-              ) : null}
             </div>
           ) : null}
           {latest?.outcome === "none" ? (
-            <p className="text-sm text-muted-foreground">{t("detail.manualHint")}</p>
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-3">
+                {sendReady ? (
+                  <Button disabled={!online} onClick={() => setSendOpen(true)}>
+                    <Send aria-hidden />
+                    {t("invoice.actions.send")}
+                  </Button>
+                ) : (
+                  <Button
+                    disabled={!online || handover.isPending}
+                    onClick={() => handover.mutate()}
+                  >
+                    <Send aria-hidden />
+                    {t("detail.manualHandedOver")}
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  disabled={!online || reopen.isPending}
+                  onClick={() => reopen.mutate()}
+                >
+                  {t("invoice.actions.edit")}
+                </Button>
+              </div>
+              {sendReady ? null : (
+                <p className="text-sm text-muted-foreground">{t("detail.manualHint")}</p>
+              )}
+            </div>
           ) : null}
           {handover.isError ? <SendError error={handover.error} /> : null}
         </div>
@@ -107,61 +146,15 @@ export function InvoiceDetail({ record, clientName, totalLabel }: InvoiceDetailP
         <Banner tone="info">{t(manualSent ? "detail.manualWaiting" : "detail.waitingSdi")}</Banner>
       ) : null}
 
-      {manualSent ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant="secondary"
-              disabled={!online || outcome.isPending}
-              onClick={() => outcome.mutate({ outcome: "delivered" })}
-            >
-              {t("detail.markDelivered")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={!online || outcome.isPending}
-              onClick={() => outcome.mutate({ outcome: "not_delivered" })}
-            >
-              {t("detail.markNotDelivered")}
-            </Button>
-            <Button variant="secondary" onClick={() => setRejecting(!rejecting)}>
-              {t("detail.markRejected")}
-            </Button>
-          </div>
-          {rejecting ? (
-            <div className="flex flex-col gap-3">
-              <Field label={t("detail.errorCode")} className="max-w-xs">
-                {(c) => (
-                  <Input
-                    {...c}
-                    value={rejectCode}
-                    onChange={(e) => setRejectCode(e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label={t("detail.errorText")}>
-                {(c) => (
-                  <Textarea
-                    {...c}
-                    value={rejectText}
-                    onChange={(e) => setRejectText(e.target.value)}
-                  />
-                )}
-              </Field>
-              <Button
-                className="w-fit"
-                disabled={!online || outcome.isPending || rejectText.trim() === ""}
-                onClick={() =>
-                  outcome.mutate({
-                    outcome: "rejected",
-                    errors: [{ code: rejectCode.trim(), description: rejectText.trim() }],
-                  })
-                }
-              >
-                {t("detail.saveRejected")}
-              </Button>
-            </div>
-          ) : null}
+      {manualSent && !emailSent && courtesy.isFetched ? (
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            disabled={!online || delivered.isPending}
+            onClick={() => delivered.mutate()}
+          >
+            {t("detail.markDelivered")}
+          </Button>
         </div>
       ) : null}
 

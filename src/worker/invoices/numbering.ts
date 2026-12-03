@@ -383,6 +383,55 @@ export async function releaseNumber(db: D1Database, invoiceId: string): Promise<
   };
 }
 
+/**
+ * Takes a numbered invoice back to an editable draft, as the owner asked to fix it before it was
+ * handed to the SdI (`sending`, no transmission that reached a channel): the stored XML and PDF
+ * go, the number is given back and the issue date becomes the invoice date, so the next Finalize
+ * proposes the same number (while it is still the next free one of its series) and the same day.
+ */
+export async function reopenInvoice(db: D1Database, invoiceId: string, now = new Date()) {
+  const invoice = await db
+    .prepare("SELECT state, number_int, issue_date, source FROM invoices WHERE id = ?")
+    .bind(invoiceId)
+    .first<{
+      state: string;
+      number_int: number | null;
+      issue_date: string | null;
+      source: string;
+    }>();
+  if (!invoice) throw makeError("not_found");
+  if (invoice.source !== "app" || invoice.number_int === null || invoice.state !== "sending") {
+    throw makeError("conflict", "not_reopenable");
+  }
+  const today = romeDateTime(now).date;
+  const date = invoice.issue_date;
+  const planned = date !== null && date > today;
+  const [updated] = await db.batch([
+    db
+      .prepare(
+        `UPDATE invoices SET number_int = NULL, number_raw = NULL, year = NULL, issue_date = NULL,
+           planned_date = COALESCE(?3, planned_date),
+           state = ?4, state_rank = ?5, updated_at = ?2
+         WHERE id = ?1 AND state = 'sending' AND number_int IS NOT NULL AND source = 'app'
+           AND NOT EXISTS (SELECT 1 FROM transmissions WHERE invoice_id = ?1 AND send_outcome <> 'none')`,
+      )
+      .bind(invoiceId, now.getTime(), date, planned ? "planned" : "draft", planned ? 1 : 0),
+    db
+      .prepare(
+        `DELETE FROM transmissions WHERE invoice_id = ?1
+           AND EXISTS (SELECT 1 FROM invoices WHERE id = ?1 AND number_int IS NULL AND state IN ('draft', 'planned'))`,
+      )
+      .bind(invoiceId),
+    db
+      .prepare(
+        `DELETE FROM files WHERE invoice_id = ?1 AND kind IN ('xml', 'pdf')
+           AND EXISTS (SELECT 1 FROM invoices WHERE id = ?1 AND number_int IS NULL AND state IN ('draft', 'planned'))`,
+      )
+      .bind(invoiceId),
+  ]);
+  if (!updated || updated.meta.changes === 0) throw makeError("conflict", "not_reopenable");
+}
+
 export interface TransmissionAttempt {
   id: string;
   attempt: number;

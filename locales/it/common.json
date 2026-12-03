@@ -915,7 +915,7 @@
     "confirmTotp": "Finalizza e invia con codice",
     "confirmManual": "Finalizza",
     "confirmNote": "Il server verifica la tua passkey (o il codice) per questo esatto file di fattura prima di inviare qualsiasi cosa.",
-    "manualNote": "Poi scarica l'XML dalla pagina della fattura, caricalo sul sito dell'Agenzia delle Entrate e conferma qui.",
+    "manualNote": "Poi scarica l'XML dal menu «⋯» della pagina della fattura e caricalo sul sito dell'Agenzia delle Entrate. Poi torna qui: premi Inviata, oppure Modifica se il sito ha segnalato un errore.",
     "problems": "La fattura non può ancora essere finalizzata. Correggi questi punti; nulla è stato numerato o inviato:",
     "manualInstead": "Finalizza prepara la fattura da caricare sul sito dell'Agenzia delle Entrate, invece di inviarla via PEC."
   },
@@ -966,16 +966,11 @@
     "retryAt": "Se non compare nulla, potrai reinviare dopo {{when}}.",
     "awaitingPoll": "Il tempo di attesa è passato. La casella viene controllata ancora entro circa 10 minuti; se il messaggio non c'è, potrai poi reinviare.",
     "resendNew": "Reinvia con un nuovo nome file",
-    "manualHandedOver": "L'ho inviata all'Agenzia delle Entrate",
-    "manualHint": "Scarica l'XML (e il PDF), caricalo sul sito dell'Agenzia delle Entrate e poi conferma qui. L'app non invia nessuna PEC.",
+    "manualHandedOver": "Inviata",
+    "manualHint": "Scarica l'XML dal menu «⋯» e caricalo sul sito dell'Agenzia delle Entrate. Quando il sito dà esito positivo premi il bottone qui sopra; se c'è un errore, premi Modifica.",
     "waitingSdi": "Consegnata alla casella del SdI. In attesa dell'esito (consegnata, non consegnata o scartata).",
-    "manualWaiting": "Inviata all'Agenzia delle Entrate. Quando il sito mostra l'esito, registralo qui.",
+    "manualWaiting": "Inviata all'Agenzia delle Entrate.",
     "markDelivered": "Consegnata",
-    "markNotDelivered": "Non consegnata",
-    "markRejected": "Scartata",
-    "errorCode": "Codice errore (facoltativo)",
-    "errorText": "Testo dell'errore mostrato dal sito",
-    "saveRejected": "Salva lo scarto",
     "fixAndResend": "Il SdI ha scartato questa fattura. Correggi i punti indicati accanto ai campi, poi usa Correggi e reinvia: stesso numero e data, nuovo nome file."
   },
   "notifications": {

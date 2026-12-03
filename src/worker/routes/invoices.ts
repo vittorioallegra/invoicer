@@ -35,6 +35,7 @@ import {
   lastIssueDate,
   nextFreeNumber,
   releaseNumber,
+  reopenInvoice,
   reserveNumber,
 } from "../invoices/numbering";
 import {
@@ -294,9 +295,12 @@ invoices.post("/:id/credit-note", async (c) => {
   const source = await requireInvoice(c.env.DB, c.req.param("id"));
   if (source.source === "imported") throw makeError("conflict", "imported_invoice_readonly");
   if (source.documentType !== "TD01") throw makeError("conflict", "credit_note_of_credit_note");
-  if (source.state !== "delivered" && source.state !== "not_delivered") {
-    throw makeError("conflict", "invoice_not_issued");
-  }
+  // Without the PEC nothing tells the app the SdI delivered it: "sent" is as far as it goes.
+  const issued =
+    source.state === "delivered" ||
+    source.state === "not_delivered" ||
+    (source.state === "sent" && source.sentManually);
+  if (!issued) throw makeError("conflict", "invoice_not_issued");
   const id = await createInvoice(c.env.DB, {
     ...recordToBody(source),
     documentType: "TD04",
@@ -382,6 +386,16 @@ invoices.post("/:id/reserve-number", async (c) => {
     idCodice: transmitterId(profile),
   });
   return c.json({ reservation, invoice: await requireInvoice(c.env.DB, id) });
+});
+
+/**
+ * "Modifica" on a finalised invoice that was not handed to the SdI yet: back to an editable draft,
+ * keeping the number and date for the next Finalize when they are still free.
+ */
+invoices.post("/:id/reopen", async (c) => {
+  const id = c.req.param("id");
+  await reopenInvoice(c.env.DB, id);
+  return c.json({ invoice: await requireInvoice(c.env.DB, id) });
 });
 
 /** Gives a reserved number back, only while it is the highest of its year and nothing was sent. */

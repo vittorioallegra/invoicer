@@ -915,7 +915,7 @@
     "confirmTotp": "Finalize and send with code",
     "confirmManual": "Finalize",
     "confirmNote": "Your passkey (or code) is checked by the server for this exact invoice file before anything is sent.",
-    "manualNote": "After this, download the XML from the invoice page, upload it on the Agenzia delle Entrate website and confirm here.",
+    "manualNote": "After this, download the XML from the «⋯» menu of the invoice page and upload it on the Agenzia delle Entrate website. Then come back here: press Sent, or Edit if the website reported an error.",
     "problems": "The invoice cannot be finalised yet. Fix these points; nothing was numbered or sent:",
     "manualInstead": "Finalize prepares the invoice to upload on the Agenzia delle Entrate website, instead of sending it by PEC."
   },
@@ -966,16 +966,11 @@
     "retryAt": "If nothing shows up, you can resend after {{when}}.",
     "awaitingPoll": "The waiting time is over. The mailbox is checked once more within about 10 minutes; if the message is still not there, you can then resend.",
     "resendNew": "Resend with a new file name",
-    "manualHandedOver": "I sent it to the Agenzia delle Entrate",
-    "manualHint": "Download the XML (and PDF), upload it on the Agenzia delle Entrate website, then confirm here. The app sends no PEC.",
+    "manualHandedOver": "Sent",
+    "manualHint": "Download the XML from the «⋯» menu and upload it on the Agenzia delle Entrate website. When the website gives a positive outcome press the button above; if there is an error, press Edit.",
     "waitingSdi": "Delivered to the SdI mailbox. Waiting for the SdI outcome (delivered, not delivered or rejected).",
-    "manualWaiting": "Sent to the Agenzia delle Entrate. When the website shows the outcome, record it here.",
+    "manualWaiting": "Sent to the Agenzia delle Entrate.",
     "markDelivered": "Delivered",
-    "markNotDelivered": "Not delivered",
-    "markRejected": "Rejected",
-    "errorCode": "Error code (optional)",
-    "errorText": "Error text shown by the website",
-    "saveRejected": "Save rejection",
     "fixAndResend": "The SdI rejected this invoice. Fix the points shown next to the fields, then use Fix & resend: same number and date, new file name."
   },
   "notifications": {

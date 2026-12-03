@@ -697,7 +697,9 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
   const issuedCreditable =
     !imported &&
     record?.documentType === "TD01" &&
-    (record.state === "delivered" || record.state === "not_delivered");
+    (record.state === "delivered" ||
+      record.state === "not_delivered" ||
+      (record.state === "sent" && record.sentManually));
   // View mode of an unsent (or rejected) invoice: Duplicate, Delete, Edit, Finalize. Edit mode has
   // no title actions: Cancel and Save are under the form.
   // View mode: Finalize stays a button (the main step for an unsent invoice); every other action
@@ -860,6 +862,8 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
             record={record}
             clientName={client?.name ?? record.clientName ?? ""}
             totalLabel={formatMoney(record.totalCents ?? 0, locale, record.currency)}
+            sendReady={send.ready}
+            onReopened={() => setEditing(true)}
           />
         ) : null}
 

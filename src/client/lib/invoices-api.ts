@@ -63,6 +63,7 @@ export const duplicateInvoice = (id: string) =>
 export const createCreditNote = (id: string) =>
   send<One>("POST", `/api/invoices/${id}/credit-note`, {});
 export const reissueInvoice = (id: string) => send<One>("POST", `/api/invoices/${id}/reissue`, {});
+export const reopenInvoice = (id: string) => send<One>("POST", `/api/invoices/${id}/reopen`, {});
 export const releaseNumber = (id: string) =>
   send<One>("POST", `/api/invoices/${id}/release-number`, {});
 
@@ -129,10 +130,5 @@ export const sendInvoice = (id: string, answer: unknown) =>
   });
 export const manualHandedOver = (id: string) =>
   send<{ ok: true }>("POST", `/api/invoices/${id}/manual/handed-over`, {});
-export const manualOutcome = (
-  id: string,
-  body: {
-    outcome: "delivered" | "not_delivered" | "rejected";
-    errors?: { code: string; description: string }[];
-  },
-) => send<{ state: string }>("POST", `/api/invoices/${id}/manual/outcome`, body);
+export const manualDelivered = (id: string) =>
+  send<{ state: string }>("POST", `/api/invoices/${id}/manual/delivered`, {});

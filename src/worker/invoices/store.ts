@@ -182,6 +182,12 @@ export async function loadInvoice(
     .bind(id)
     .first<{ id: string }>();
   const reserved = (await reservedIds(db)).has(id);
+  const manual = await db
+    .prepare(
+      "SELECT 1 AS hit FROM transmissions WHERE invoice_id = ? AND channel = 'manual' LIMIT 1",
+    )
+    .bind(id)
+    .first();
   const data = invoiceDataSchema.safeParse(row.data ? JSON.parse(row.data) : null);
   return {
     id: row.id,
@@ -217,6 +223,7 @@ export async function loadInvoice(
     data: data.success ? data.data : EMPTY_INVOICE_DATA,
     editorForm: parseEditorForm(row.editor_form),
     numberReserved: reserved,
+    sentManually: manual !== null,
     rejection: row.state === "rejected" || row.state === "rejected_expired" ? rejection : null,
     reissuedById: reissue?.id ?? null,
   };
@@ -961,8 +968,8 @@ export async function deleteInvoice(db: D1Database, id: string): Promise<void> {
     `DELETE FROM email_log WHERE invoice_id = ?1 AND ${guard}`,
     `DELETE FROM send_challenges WHERE invoice_id = ?1 AND ${guard}`,
     `DELETE FROM notifications WHERE invoice_id = ?1 AND ${guard}`,
-    `DELETE FROM files WHERE invoice_id = ?1 AND ${guard}`,
     `DELETE FROM transmissions WHERE invoice_id = ?1 AND ${guard}`,
+    `DELETE FROM files WHERE invoice_id = ?1 AND ${guard}`,
   ];
   const results = await db.batch([
     ...dependents.map((sql) => db.prepare(sql).bind(id)),

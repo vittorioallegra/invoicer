@@ -167,6 +167,7 @@ function record(over: Partial<InvoiceRecord> = {}): InvoiceRecord {
     data: EMPTY_INVOICE_DATA,
     editorForm: null,
     numberReserved: false,
+    sentManually: false,
     rejection: null,
     reissuedById: null,
     ...over,
@@ -1103,6 +1104,22 @@ describe("Invoice editor", () => {
     await renderEditor("/invoices/i1");
     await screen.findByText("Delivered");
     expect(backLink("Invoices").getAttribute("href")).toBe("/invoices");
+  });
+
+  it("offers a credit note for an invoice sent without the PEC, but not for one sent by PEC", async () => {
+    serve({
+      invoice: record({ state: "sent", number: "7", year: 2026, sentManually: true }),
+    });
+    await renderEditor("/invoices/i1");
+    await screen.findByText(/^No\. 7/);
+    openActions();
+    expect(screen.getByRole("menuitem", { name: "Create credit note" })).toBeTruthy();
+    cleanup();
+    serve({ invoice: record({ state: "sent", number: "7", year: 2026 }) });
+    await renderEditor("/invoices/i1");
+    await screen.findByText(/^No\. 7/);
+    openActions();
+    expect(screen.queryByRole("menuitem", { name: "Create credit note" })).toBeNull();
   });
 
   it("lists Duplicate, credit note, payment, Send email and the stored PDF and XML of a finalised invoice in the menu", async () => {

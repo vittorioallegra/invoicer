@@ -242,9 +242,14 @@ settle the open ones):
   focuses its field, or a link to the company details) and nothing is saved, numbered or sent.
   When all pass, what is on screen is saved, then the send flow runs (reserve the number, build
   and store XML and PDF, passkey or authenticator code, send). The channel is the PEC when it is
-  ready; otherwise the manual AdE channel: the invoice is numbered and finalised, the XML is
-  stored for the owner to upload on the AdE portal (the invoice page offers it) and nothing is
-  sent by the app. After finalisation the Finalize button is gone and the "⋯" menu has, in this
+  ready; otherwise the invoice is numbered and finalised, the XML is stored for the owner to upload on
+  the Agenzia delle Entrate website (it is in the "⋯" menu) and the app sends nothing. Back on the
+  invoice page the owner presses "Sent" (state `sent`; the
+  courtesy email is queued at that moment, there being no SdI receipt to wait for) or "Edit" when
+  the website reported an error ("Edit" takes the invoice back to a draft, keeping its number and
+  date while they are still free: `POST /api/invoices/:id/reopen`). Without PEC the SdI never
+  writes to the app, so "Delivered" is an optional button, hidden once a courtesy email went
+  out; not delivered and rejected are not recorded, and a credit note is possible from `sent`. After finalisation the Finalize button is gone and the "⋯" menu has, in this
   order, "Duplicate", "Create credit note" (issued invoices), "Record payment" (not for credit
   notes), "Download PDF" and "Download XML"; the bottom has no buttons. Payment:
   next to the state badge a finalised invoice shows a "Paid" chip (with "Paid on <date>" as its
@@ -254,7 +259,7 @@ settle the open ones):
   to unpaid. A finalised invoice shows no "read-only" banner (the disabled fields say it) and no disabled controls: the "Add line" and the client "New"/"Edit" buttons are absent, while the "Contributo, ritenuta e bollo" disclosure still opens and shows its content read-only (its toggle is never disabled, only the fields inside); only
   the state message of the sending flow (waiting for the receipt or the SdI outcome) is shown. There is no payment section and no transmission section on the invoice page (the
   attempts are not listed); only what needs an action stays, such as a send that was not completed
-  or whose outcome is unknown and the manual-channel outcome buttons. In the line cards the move
+  or whose outcome is unknown, and the Send / Edit buttons of a finalised invoice that was not handed over. In the line cards the move
   up/down and remove controls show only before finalisation and only with two or more lines;
   the line amount is right-aligned with its label. A rejected invoice
   stays editable: "Fix & resend" replaces Finalize and Save stays. **Every Save button in the

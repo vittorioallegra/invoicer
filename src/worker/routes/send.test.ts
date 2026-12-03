@@ -508,48 +508,88 @@ describe("rejection and resend", () => {
   });
 });
 
-describe("manual AdE channel", () => {
-  it("hands over, then records the portal outcome by hand (rejection with error text)", async () => {
+describe("sending without the PEC (upload on the Agenzia delle Entrate website)", () => {
+  it("hands over, queues the courtesy email, then records the delivery", async () => {
     const a = await reserved();
-    expect(
-      (await owner.json(`/api/invoices/${a.id}/manual/outcome`, { body: { outcome: "delivered" } }))
-        .status,
-    ).toBe(409);
+    expect((await owner.json(`/api/invoices/${a.id}/manual/delivered`, { body: {} })).status).toBe(
+      409,
+    );
     const handed = await owner.json(`/api/invoices/${a.id}/manual/handed-over`, { body: {} });
     expect(handed.status).toBe(200);
     expect(created).toBe(0);
     expect(await outcomeRow(a.id)).toMatchObject({ outcome: "complete", state: "sent" });
-
-    const noText = await owner.json(`/api/invoices/${a.id}/manual/outcome`, {
-      body: { outcome: "rejected" },
-    });
-    expect(noText.status).toBe(400);
-    const res = await owner.json(`/api/invoices/${a.id}/manual/outcome`, {
-      body: {
-        outcome: "rejected",
-        errors: [{ code: "00300", description: "Codice fiscale errato" }],
-      },
-    });
-    expect(res.status).toBe(200);
-    const event = await env.DB.prepare("SELECT type, payload FROM events WHERE invoice_id = ?")
+    // The courtesy email is queued at once: nothing will tell the app later that it was delivered.
+    const email = await env.DB.prepare(
+      "SELECT status FROM outbox WHERE invoice_id = ? AND kind = 'email'",
+    )
       .bind(a.id)
-      .first<{ type: string; payload: string }>();
-    expect(event?.type).toBe("NS");
-    expect(JSON.parse(event?.payload ?? "{}")).toEqual({
-      errors: [{ code: "00300", description: "Codice fiscale errato" }],
-    });
-    const invoice = await owner.json<{
-      invoice: { state: string; rejection: { errors: { code: string }[] } };
-    }>(`/api/invoices/${a.id}`);
-    expect(invoice.body.invoice.state).toBe("rejected");
-    expect(invoice.body.invoice.rejection.errors[0]?.code).toBe("00300");
+      .all<{ status: string }>();
+    expect(email.results.map((row) => row.status)).toEqual(["pending"]);
+
+    const res = await owner.json(`/api/invoices/${a.id}/manual/delivered`, { body: {} });
+    expect(res.status).toBe(200);
+    expect((await outcomeRow(a.id))?.state).toBe("delivered");
+    const event = await env.DB.prepare("SELECT type FROM events WHERE invoice_id = ?")
+      .bind(a.id)
+      .first<{ type: string }>();
+    expect(event?.type).toBe("RC");
+    expect((await owner.json(`/api/invoices/${a.id}/manual/delivered`, { body: {} })).status).toBe(
+      409,
+    );
   });
 
-  it("marks delivered", async () => {
+  it("takes an invoice that was not handed over back to a draft, and refuses once it is sent", async () => {
     const a = await reserved();
-    await owner.json(`/api/invoices/${a.id}/manual/handed-over`, { body: {} });
-    await owner.json(`/api/invoices/${a.id}/manual/outcome`, { body: { outcome: "delivered" } });
-    expect((await outcomeRow(a.id))?.state).toBe("delivered");
+    const reopened = await owner.json<{
+      invoice: { state: string; number: string | null; numberReserved: boolean };
+    }>(`/api/invoices/${a.id}/reopen`, { body: {} });
+    expect(reopened.status).toBe(200);
+    expect(reopened.body.invoice).toMatchObject({ number: null, numberReserved: false });
+    expect(["draft", "planned"]).toContain(reopened.body.invoice.state);
+    const left = await env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM transmissions WHERE invoice_id = ?1) AS transmissions,
+              (SELECT COUNT(*) FROM files WHERE invoice_id = ?1 AND kind IN ('xml', 'pdf')) AS files`,
+    )
+      .bind(a.id)
+      .first<{ transmissions: number; files: number }>();
+    expect(left).toEqual({ transmissions: 0, files: 0 });
+    // Nothing to reopen any more.
+    expect((await owner.json(`/api/invoices/${a.id}/reopen`, { body: {} })).status).toBe(409);
+
+    const b = await reserved();
+    await owner.json(`/api/invoices/${b.id}/manual/handed-over`, { body: {} });
+    const refused = await owner.json<{ detail: string }>(`/api/invoices/${b.id}/reopen`, {
+      body: {},
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.body.detail).toBe("not_reopenable");
+  });
+
+  it("deletes a finalised invoice that was not handed over, files and attempt included", async () => {
+    const a = await reserved();
+    expect((await owner.request(`/api/invoices/${a.id}`, { method: "DELETE" })).status).toBe(204);
+    expect((await owner.json(`/api/invoices/${a.id}`)).status).toBe(404);
+
+    const b = await reserved();
+    await owner.json(`/api/invoices/${b.id}/manual/handed-over`, { body: {} });
+    expect((await owner.request(`/api/invoices/${b.id}`, { method: "DELETE" })).status).toBe(409);
+  });
+
+  it("allows a credit note from an invoice sent without the PEC, not from a PEC one", async () => {
+    const manual = await reserved();
+    await owner.json(`/api/invoices/${manual.id}/manual/handed-over`, { body: {} });
+    const note = await owner.json(`/api/invoices/${manual.id}/credit-note`, { body: {} });
+    expect(note.status).toBe(201);
+
+    const pec = await reserved();
+    await env.DB.prepare("UPDATE invoices SET state = 'sent', state_rank = 3 WHERE id = ?")
+      .bind(pec.id)
+      .run();
+    const refused = await owner.json<{ detail: string }>(`/api/invoices/${pec.id}/credit-note`, {
+      body: {},
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.body.detail).toBe("invoice_not_issued");
   });
 });
 

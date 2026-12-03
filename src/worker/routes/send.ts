@@ -30,6 +30,7 @@ import {
 } from "../invoices/transmissions";
 import { lastSuccessfulPollAt } from "../jobs/job-runs";
 import { loadSendReadiness } from "../onboarding";
+import { outboxStatement } from "../outbox";
 import { loadPecServers } from "../pec/config";
 import { makeError } from "../problem";
 import { createD1FileStorage } from "../storage";
@@ -375,65 +376,48 @@ send.post("/:id/manual/handed-over", async (c) => {
     .run();
   if (claim.meta.changes === 0) throw makeError("conflict", "send_in_progress");
   await advanceState(c.env.DB, id, "sent");
+  // The courtesy email goes out now: nothing will tell the app later that the SdI delivered it.
+  await outboxStatement(c.env.DB, {
+    invoiceId: id,
+    attempt: current.attempt,
+    kind: "email",
+    payload: { reason: "sent" },
+    state: "sent",
+  }).run();
   return c.json({ ok: true });
 });
 
-const manualOutcome = z.object({
-  outcome: z.enum(["delivered", "not_delivered", "rejected"]),
-  errors: z
-    .array(
-      z.object({
-        code: z.string().trim().max(20).default(""),
-        description: z.string().trim().min(1).max(500),
-      }),
-    )
-    .max(20)
-    .optional(),
-});
-
-const MANUAL_EVENT = {
-  delivered: "RC",
-  not_delivered: "MC",
-  rejected: REJECTION_EVENT_TYPE,
-} as const;
-
-/** Manual AdE channel: records what the portal says (delivered / not delivered / rejected). */
-send.post("/:id/manual/outcome", async (c) => {
+/**
+ * Without the PEC the SdI never writes to the app: the owner can only say that the invoice was
+ * delivered (it moves from `sent` to `delivered`). Not delivered and rejected are not recorded.
+ */
+send.post("/:id/manual/delivered", async (c) => {
   const id = c.req.param("id");
-  const parsed = manualOutcome.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) throw makeError("bad_request", validationDetail(parsed.error));
-  const { outcome, errors } = parsed.data;
-  if (outcome === "rejected" && !errors?.length) {
-    throw makeError("bad_request", "errors: required");
-  }
   const invoice = await loadSendRow(c.env.DB, id);
   const current = await currentTransmission(c.env.DB, id);
   if (invoice.state !== "sent" || current.channel !== "manual") {
     throw makeError("conflict", "not_manual_sent");
   }
   const now = Date.now();
-  const type = MANUAL_EVENT[outcome];
-  // Same shape the polling step writes: step 9 reads `payload.errors[].{code, description}`.
-  const payload = outcome === "rejected" ? { errors } : {};
   await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT OR IGNORE INTO events (id, source_id, type, invoice_id, transmission_id, payload,
          occurred_at, processed_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       crypto.randomUUID(),
-      `manual:${current.id}:${type}`,
-      type,
+      `manual:${current.id}:RC`,
+      "RC",
       id,
       current.id,
-      JSON.stringify(payload),
+      "{}",
       now,
       now,
       now,
     ),
     c.env.DB.prepare(
-      `UPDATE invoices SET state = ?2, state_rank = ?3, updated_at = ?4
+      `UPDATE invoices SET state = 'delivered', state_rank = ?2, updated_at = ?3
        WHERE id = ?1 AND state = 'sent'`,
-    ).bind(id, outcome, INVOICE_STATES.indexOf(outcome), now),
+    ).bind(id, INVOICE_STATES.indexOf("delivered"), now),
   ]);
-  return c.json({ state: outcome });
+  return c.json({ state: "delivered" });
 });

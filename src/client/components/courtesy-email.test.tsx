@@ -36,6 +36,7 @@ const record: InvoiceRecord = {
   data: EMPTY_INVOICE_DATA,
   editorForm: null,
   numberReserved: false,
+  sentManually: false,
   rejection: null,
   reissuedById: null,
 };
