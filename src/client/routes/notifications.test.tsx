@@ -28,7 +28,7 @@ const PARAMS: Record<string, Record<string, string | number>> = {
   invoice_not_delivered: { number: "5/2026" },
   invoice_rejected: { number: "5/2026" },
   pec_send_error: { number: "5/2026" },
-  received_invoice: { file: "IT1_00001.xml" },
+  received_invoice: { file: "IT1_00001.xml", sender: "Acme Supplies" },
   invoice_due: { client: "Acme", date: "2026-06-10", day: "2026-06-10" },
   invoice_overdue: { number: "5/2026", client: "Acme", dueDate: "2026-06-09" },
   mailbox_login_failed: {},
