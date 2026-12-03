@@ -2,7 +2,12 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { problemSchema } from "../../shared/errors";
 import { type Bindings, pecCredentialStatus } from "../env";
-import { type SendAnswer, TOTP_MAX_FAILURES, verifySendAuthorization } from "./send-authorization";
+import {
+  FINALIZE_BINDING,
+  type SendAnswer,
+  TOTP_MAX_FAILURES,
+  verifySendAuthorization,
+} from "./send-authorization";
 import {
   applyMigrations,
   ORIGIN,
@@ -17,8 +22,6 @@ const PEC_USERNAME = "owner-secret-pec-login@pec.example.it";
 const PEC_PASSWORD = "hunter2-very-secret-pec-password";
 const bindings = { ...env, PEC_USERNAME, PEC_PASSWORD } as unknown as Bindings;
 
-const HASH = "a".repeat(64);
-const OTHER_HASH = "b".repeat(64);
 const device = new VirtualAuthenticator();
 
 interface Challenge {
@@ -32,22 +35,20 @@ let owner: TestClient;
 let userId: string;
 let totpUri: string;
 
-const challenge = async (invoiceId = "inv-1", xmlSha256 = HASH) => {
+const challenge = async (invoiceId = "inv-1") => {
   const { status, body } = await owner.json<Challenge>(
     `/api/invoices/${invoiceId}/send-challenge`,
-    {
-      body: { xmlSha256 },
-    },
+    { body: {} },
   );
   expect(status).toBe(200);
   return body;
 };
 
-const verify = (answer: SendAnswer, invoiceId = "inv-1", xmlSha256 = HASH) =>
+const verify = (answer: SendAnswer, invoiceId = "inv-1") =>
   verifySendAuthorization(
     bindings,
     new Request(`${ORIGIN}/api/invoices/${invoiceId}/send`, { headers: ownerHeaders() }),
-    { userId, invoiceId, xmlSha256, answer },
+    { userId, invoiceId, answer },
   );
 
 const ownerHeaders = () => ({ Cookie: owner.cookieHeader(), Origin: ORIGIN });
@@ -86,22 +87,14 @@ const assertion = async (c: Challenge, opts?: { userVerified?: boolean }) => ({
 });
 
 describe("send challenge", () => {
-  it("requires a session and an existing invoice and a well-formed hash", async () => {
+  it("requires a session and an existing invoice", async () => {
     const anon = await new TestClient("10.9.1.1", bindings).json(
       "/api/invoices/inv-1/send-challenge",
-      {
-        body: { xmlSha256: HASH },
-      },
+      { body: {} },
     );
     expect(anon.status).toBe(401);
-    const missing = await owner.json("/api/invoices/nope/send-challenge", {
-      body: { xmlSha256: HASH },
-    });
+    const missing = await owner.json("/api/invoices/nope/send-challenge", { body: {} });
     expect(missing.status).toBe(404);
-    const bad = await owner.json("/api/invoices/inv-1/send-challenge", {
-      body: { xmlSha256: "xyz" },
-    });
-    expect(bad.status).toBe(400);
   });
 
   it("returns WebAuthn options requiring user verification, and stores a bound row", async () => {
@@ -119,7 +112,7 @@ describe("send challenge", () => {
       }>();
     expect(row).toMatchObject({
       invoice_id: "inv-1",
-      xml_sha256: HASH,
+      xml_sha256: FINALIZE_BINDING,
       challenge: c.options.challenge,
       used_at: null,
     });
@@ -145,16 +138,11 @@ describe("passkey authorization", () => {
     expect(await verify(await assertion(c))).toEqual({ ok: false, reason: "expired" });
   });
 
-  it("refuses an answer for another invoice or another XML hash", async () => {
-    const forInv1 = await challenge("inv-1", HASH);
-    expect(await verify(await assertion(forInv1), "inv-2", HASH)).toEqual({
+  it("refuses an answer for another invoice", async () => {
+    const forInv1 = await challenge("inv-1");
+    expect(await verify(await assertion(forInv1), "inv-2")).toEqual({
       ok: false,
       reason: "wrong_invoice",
-    });
-    const forHash = await challenge("inv-1", HASH);
-    expect(await verify(await assertion(forHash), "inv-1", OTHER_HASH)).toEqual({
-      ok: false,
-      reason: "wrong_xml",
     });
   });
 
@@ -275,9 +263,7 @@ describe("PEC credentials never leave the Worker (AC 4, part)", () => {
     await record(await owner.request("/api/features"));
     const c = await challenge();
     bodies.push(JSON.stringify(c));
-    await record(
-      await owner.request("/api/invoices/nope/send-challenge", { body: { xmlSha256: HASH } }),
-    );
+    await record(await owner.request("/api/invoices/nope/send-challenge", { body: {} }));
     await record(await owner.request("/api/invoices/inv-1/send-challenge", { body: {} }));
     await verify({ challengeId: c.challengeId, totp: "000000" });
     await record(await new TestClient("10.9.2.1", bindings).request("/api/features"));

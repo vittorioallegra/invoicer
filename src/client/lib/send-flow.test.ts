@@ -14,8 +14,7 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   challenge: vi.fn(),
   send: vi.fn(),
-  manualAuthorize: vi.fn(),
-  reopen: vi.fn(),
+  authorize: vi.fn(),
   calls: [] as string[],
 }));
 
@@ -33,8 +32,7 @@ vi.mock("./invoices-api", () => ({
   uploadXml: mocks.upload,
   requestSendChallenge: mocks.challenge,
   sendInvoice: mocks.send,
-  manualAuthorize: mocks.manualAuthorize,
-  reopenInvoice: mocks.reopen,
+  authorizeSend: mocks.authorize,
 }));
 
 import { numberingYear, provisionalNumberFor, runSendFlow, type SendFlowError } from "./send-flow";
@@ -115,6 +113,10 @@ beforeEach(() => {
     mocks.calls.push("challenge");
     return { challengeId: "ch1", options: {}, passkeyAvailable: true, totpAvailable: true };
   });
+  mocks.authorize.mockImplementation(async () => {
+    mocks.calls.push("authorize");
+    return { method: "passkey" };
+  });
   mocks.start.mockResolvedValue({ id: "cred" });
   mocks.send.mockImplementation(async () => {
     mocks.calls.push("send");
@@ -127,12 +129,12 @@ beforeEach(() => {
 });
 
 describe("browser send flow", () => {
-  it("validates, reserves, builds, uploads, authorizes and sends, in order", async () => {
+  it("validates, asks for the passkey, then reserves, builds, uploads and sends, in order", async () => {
     const steps: string[] = [];
     const result = await runSendFlow("inv-1", { ...hooks, onStep: (s) => steps.push(s) });
     expect(result.fileName).toBe("IT12345678903_00007.xml");
-    expect(steps).toEqual(["validate", "reserve", "build", "upload", "authorize", "send"]);
-    expect(mocks.calls).toEqual(["reserve", "pdf", "upload", "challenge", "send"]);
+    expect(steps).toEqual(["validate", "authorize", "reserve", "build", "upload", "send"]);
+    expect(mocks.calls).toEqual(["challenge", "authorize", "reserve", "pdf", "upload", "send"]);
     expect(mocks.check).toHaveBeenCalledTimes(2);
     // The provisional XML uses the next number, the final one the reserved number and progressive.
     const [provisional, final] = mocks.check.mock.calls.map((c) => c[0] as string);
@@ -140,15 +142,13 @@ describe("browser send flow", () => {
     expect(final).toContain("<ProgressivoInvio>00007</ProgressivoInvio>");
     // The final XML carries the due date stored by the reservation, not the one from the draft.
     expect(final).toContain("<DataScadenzaPagamento>2026-12-31</DataScadenzaPagamento>");
-    // The challenge is bound to the hash of the exact bytes that were uploaded.
-    const uploaded = mocks.upload.mock.calls[0]?.[1] as Uint8Array;
-    const digest = await crypto.subtle.digest("SHA-256", uploaded as BufferSource);
-    const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    expect(mocks.challenge).toHaveBeenCalledWith("inv-1", hash);
-    expect(mocks.send).toHaveBeenCalledWith("inv-1", {
+    // The proof is asked for the invoice, before anything was reserved, and the send spends it.
+    expect(mocks.challenge).toHaveBeenCalledWith("inv-1");
+    expect(mocks.authorize).toHaveBeenCalledWith("inv-1", {
       challengeId: "ch1",
       passkey: { id: "cred" },
     });
+    expect(mocks.send).toHaveBeenCalledWith("inv-1");
   });
 
   it("validates the provisional XML with the number the owner asked for", async () => {
@@ -199,27 +199,13 @@ describe("browser send flow", () => {
     expect(final).toContain("<Numero>CH-2/A</Numero>");
   });
 
-  it("manual channel reserves, builds and stores the files, then asks for the passkey but sends nothing", async () => {
+  it("manual channel asks for the passkey first, then stores the files and sends nothing", async () => {
     const steps: string[] = [];
-    mocks.manualAuthorize.mockResolvedValue({ method: "passkey" });
     const result = await runSendFlow("inv-1", { ...hooks, onStep: (s) => steps.push(s) }, "manual");
     expect(result).toEqual({ messageId: null, fileName: "IT12345678903_00007.xml" });
-    expect(steps).toEqual(["validate", "reserve", "build", "upload", "authorize"]);
-    expect(mocks.calls).toEqual(["reserve", "pdf", "upload", "challenge"]);
-    expect(mocks.manualAuthorize).toHaveBeenCalledTimes(1);
+    expect(steps).toEqual(["validate", "authorize", "reserve", "build", "upload"]);
+    expect(mocks.calls).toEqual(["challenge", "authorize", "reserve", "pdf", "upload"]);
     expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.reopen).not.toHaveBeenCalled();
-  });
-
-  it("manual channel returns the invoice to a draft when the passkey prompt is cancelled", async () => {
-    mocks.start.mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"));
-    mocks.reopen.mockResolvedValue({});
-    const error = await runSendFlow("inv-1", hooks, "manual").catch(
-      (e: unknown) => e as SendFlowError,
-    );
-    expect(error).toMatchObject({ code: "cancelled" });
-    expect(mocks.manualAuthorize).not.toHaveBeenCalled();
-    expect(mocks.reopen).toHaveBeenCalledWith("inv-1");
   });
 
   it("stops before reserving when the provisional XML fails the XSD", async () => {
@@ -233,8 +219,7 @@ describe("browser send flow", () => {
     mocks.check.mockResolvedValueOnce(valid).mockResolvedValueOnce(invalid);
     const error = await runSendFlow("inv-1", hooks).catch((e: unknown) => e as SendFlowError);
     expect(error).toMatchObject({ code: "invalid_xml", detail: { released: true } });
-    expect(mocks.calls).toEqual(["reserve", "release"]);
-    expect(mocks.challenge).not.toHaveBeenCalled();
+    expect(mocks.calls).toEqual(["challenge", "authorize", "reserve", "release"]);
   });
 
   it("keeps the number when it cannot be released", async () => {
@@ -244,12 +229,25 @@ describe("browser send flow", () => {
     expect(error).toMatchObject({ detail: { released: false, numberKept: true } });
   });
 
-  it("cancelling the passkey prompt leaves the invoice unsent and the number reserved", async () => {
-    mocks.start.mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"));
-    const error = await runSendFlow("inv-1", hooks).catch((e: unknown) => e as SendFlowError);
-    expect(error).toMatchObject({ code: "cancelled" });
+  it("cancelling the passkey prompt changes nothing: no number is reserved", async () => {
+    for (const channel of ["pec", "manual"] as const) {
+      mocks.calls.length = 0;
+      mocks.start.mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"));
+      const error = await runSendFlow("inv-1", hooks, channel).catch(
+        (e: unknown) => e as SendFlowError,
+      );
+      expect(error).toMatchObject({ code: "cancelled" });
+      expect(mocks.calls).toEqual(["challenge"]);
+    }
+    expect(mocks.authorize).not.toHaveBeenCalled();
+    expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+
+  it("a refused proof changes nothing either", async () => {
+    mocks.authorize.mockRejectedValueOnce(new Error("send_not_authorized"));
+    await expect(runSendFlow("inv-1", hooks)).rejects.toThrow("send_not_authorized");
+    expect(mocks.reserve).not.toHaveBeenCalled();
     expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.release).not.toHaveBeenCalled();
   });
 
   it("answers with a TOTP code when the owner chooses it", async () => {
@@ -257,7 +255,7 @@ describe("browser send flow", () => {
       chooseAuthorization: async () => ({ kind: "totp", code: "123456" }),
     });
     expect(mocks.start).not.toHaveBeenCalled();
-    expect(mocks.send).toHaveBeenCalledWith("inv-1", { challengeId: "ch1", totp: "123456" });
+    expect(mocks.authorize).toHaveBeenCalledWith("inv-1", { challengeId: "ch1", totp: "123456" });
   });
 
   it("resends an already numbered invoice with a new attempt and its own file name", async () => {

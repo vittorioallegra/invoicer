@@ -83,11 +83,6 @@ class RecordingClient extends TestClient {
 let owner: RecordingClient;
 let clientId: string;
 
-const sha256 = async (bytes: Uint8Array) =>
-  [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource))]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
 /** An invoice with its XML (and optionally PDF) stored, ready to send. */
 async function reservedInvoice(withPdf = false) {
   const created = await owner.json<{ invoice: { id: string } }>("/api/invoices", {
@@ -136,12 +131,12 @@ async function reservedInvoice(withPdf = false) {
   return { id, fileName, xml };
 }
 
-async function send(id: string, xml: Uint8Array) {
+async function send(id: string) {
   const challenge = await owner.json<{
     challengeId: string;
     options: { challenge: string; rpId: string };
-  }>(`/api/invoices/${id}/send-challenge`, { body: { xmlSha256: await sha256(xml) } });
-  return owner.json<{ code?: string }>(`/api/invoices/${id}/send`, {
+  }>(`/api/invoices/${id}/send-challenge`, { body: {} });
+  await owner.json(`/api/invoices/${id}/authorize`, {
     body: {
       answer: {
         challengeId: challenge.body.challengeId,
@@ -152,6 +147,7 @@ async function send(id: string, xml: Uint8Array) {
       },
     },
   });
+  return owner.json<{ code?: string }>(`/api/invoices/${id}/send`, { body: {} });
 }
 
 /** The words a server might echo into its error: the username, the password and a secret. */
@@ -309,7 +305,7 @@ describe("failure paths that could echo a secret", () => {
       .bind(Date.now())
       .run();
     const a = await reservedInvoice();
-    const res = await send(a.id, a.xml);
+    const res = await send(a.id);
     expect(res.status).toBe(502);
     expect(res.body.code).toBe("pec_auth_failed");
   });
@@ -327,7 +323,7 @@ describe("failure paths that could echo a secret", () => {
   it("a healthy mailbox is stored, and Resend rejecting the key does not echo it", async () => {
     smtpDeps.connect = async () => ({ send: async () => undefined, close: async () => undefined });
     const a = await reservedInvoice(true);
-    expect((await send(a.id, a.xml)).status).toBe(200);
+    expect((await send(a.id)).status).toBe(200);
 
     const mailbox: FakeMailbox = {
       uidValidity: 77,

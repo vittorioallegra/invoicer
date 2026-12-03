@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
-import { z } from "zod";
 import * as schema from "../../db/schema";
 import { retryDecision } from "../../shared/channel/quiet-period";
 import { sdiAddressFor } from "../../shared/channel/sdi-address";
@@ -10,12 +9,7 @@ import type { ErrorCode } from "../../shared/errors";
 import { transmitterId } from "../../shared/fatturapa/file-name";
 import { REJECTION_EVENT_TYPE, rejectionDeadline } from "../../shared/invoice";
 import { INVOICE_STATES } from "../../shared/invoice-state";
-import {
-  type SendAnswer,
-  sendAnswerSchema,
-  sendRefusedError,
-  verifySendAuthorization,
-} from "../auth/send-authorization";
+import { consumeSendGrant, sendRefusedError } from "../auth/send-authorization";
 import type { SessionVariables } from "../auth/session";
 import { channelDeps } from "../channel";
 import { type Bindings, isMockChannel } from "../env";
@@ -25,7 +19,6 @@ import {
   advanceState,
   asAttemptState,
   listTransmissions,
-  sha256Hex,
   type TransmissionRow,
 } from "../invoices/transmissions";
 import { lastSuccessfulPollAt } from "../jobs/job-runs";
@@ -34,7 +27,6 @@ import { outboxStatement } from "../outbox";
 import { loadPecServers } from "../pec/config";
 import { makeError } from "../problem";
 import { createD1FileStorage } from "../storage";
-import { validationDetail } from "../validation";
 
 export const send = new Hono<{ Bindings: Bindings; Variables: SessionVariables }>();
 
@@ -251,8 +243,6 @@ send.post("/:id/new-attempt", async (c) => {
   });
 });
 
-const sendBody = z.object({ answer: sendAnswerSchema });
-
 function sendFailure(error: unknown) {
   if (error instanceof ChannelError) {
     return makeError(CHANNEL_ERROR_TO_API[error.code], error.code);
@@ -266,19 +256,15 @@ function messageIdFor(username: string | undefined): string {
 }
 
 /**
- * Sends the stored final XML. Order matters: the XML hash is computed here from the stored file
- * (never taken from the browser), the passkey/TOTP assertion bound to that hash is verified, and
- * only then is the channel created, so no SMTP socket exists before the assertion is valid.
+ * Sends the stored final XML. Order matters: the grant the owner earned with their passkey or code
+ * at the start of the flow (`POST /:id/authorize`) is spent first, and only then is the channel
+ * created, so no SMTP socket exists without it.
  * Before the SMTP session the attempt is claimed as `unknown` with its Message-ID, so a crash at
  * any point afterwards leaves a state the mailbox polling resolves; a definite refusal puts it
  * back to `none`.
  */
 send.post("/:id/send", async (c) => {
   const id = c.req.param("id");
-  const parsed = sendBody.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) throw makeError("bad_request", validationDetail(parsed.error));
-  const answer: SendAnswer = parsed.data.answer;
-
   const invoice = await loadSendRow(c.env.DB, id);
   if (invoice.state !== "sending") throw makeError("conflict", "invoice_not_sendable");
   const current = await currentTransmission(c.env.DB, id);
@@ -297,17 +283,12 @@ send.post("/:id/send", async (c) => {
   const storage = createD1FileStorage(c.env.DB);
   const xml = await storage.get(current.xmlFileId);
   if (!xml) throw makeError("conflict", "xml_missing");
-  const xmlSha256 = await sha256Hex(xml.content);
 
-  const authorization = await verifySendAuthorization(c.env, c.req.raw, {
-    userId: c.get("userId"),
-    invoiceId: id,
-    xmlSha256,
-    answer,
-  });
-  if (!authorization.ok) throw sendRefusedError(authorization.reason);
+  // The owner proved their presence at the start of the flow (`POST /:id/authorize`); the grant is
+  // spent here, before any socket exists. A missing or lapsed grant sends nothing.
+  if (!(await consumeSendGrant(c.env, id))) throw sendRefusedError("no_grant");
 
-  // From here on the owner is present and the XML is the one they approved.
+  // From here on the owner is present.
   const db = drizzle(c.env.DB, { schema });
   const settingsRow = await db
     .select({ sdi: schema.settings.sdiPecAddress })
@@ -356,33 +337,7 @@ send.post("/:id/send", async (c) => {
     .run();
   // The real channel waits for the PEC delivery receipt (step 13); the mock has none.
   if (isMockChannel(c.env)) await advanceState(c.env.DB, id, "sent");
-  return c.json({ messageId, fileName: current.fileName, to, method: authorization.method });
-});
-
-/**
- * Finalizing without the PEC asks for the same proof of presence as a send (passkey or TOTP bound
- * to the stored XML), so the action cannot be taken by accident; nothing is transmitted.
- */
-send.post("/:id/manual/authorize", async (c) => {
-  const id = c.req.param("id");
-  const parsed = sendBody.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) throw makeError("bad_request", validationDetail(parsed.error));
-  const invoice = await loadSendRow(c.env.DB, id);
-  if (invoice.state !== "sending") throw makeError("conflict", "invoice_not_sendable");
-  const current = await currentTransmission(c.env.DB, id);
-  if (current.outcome !== "none" || !current.xmlFileId) {
-    throw makeError("conflict", current.xmlFileId ? "outcome_unknown" : "xml_missing");
-  }
-  const xml = await createD1FileStorage(c.env.DB).get(current.xmlFileId);
-  if (!xml) throw makeError("conflict", "xml_missing");
-  const authorization = await verifySendAuthorization(c.env, c.req.raw, {
-    userId: c.get("userId"),
-    invoiceId: id,
-    xmlSha256: await sha256Hex(xml.content),
-    answer: parsed.data.answer,
-  });
-  if (!authorization.ok) throw sendRefusedError(authorization.reason);
-  return c.json({ method: authorization.method });
+  return c.json({ messageId, fileName: current.fileName, to });
 });
 
 /** Manual AdE channel: the owner uploaded the exported XML/PDF to the portal by hand. */

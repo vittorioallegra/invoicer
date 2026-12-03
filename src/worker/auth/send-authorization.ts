@@ -16,18 +16,23 @@ import type { SessionVariables } from "./session";
 /**
  * Send authorization (plan step 5). Sending a PEC uses the mailbox credentials, which are Worker
  * secrets, so the Worker demands proof that the owner is present for each send: a passkey
- * assertion with user verification (fallback: a fresh TOTP code). The proof is bound to one
- * invoice and to the SHA-256 of its final XML through a single-use, short-lived challenge row in
- * `send_challenges`. The send flow (step 12) calls `verifySendAuthorization` before it opens any
- * SMTP connection.
+ * assertion with user verification (fallback: a fresh TOTP code). The proof is asked first, before
+ * a number is reserved, so a cancelled or refused proof changes nothing. It is bound to one invoice
+ * through a single-use, short-lived challenge row in `send_challenges`; once verified
+ * (`POST /:id/authorize`) it becomes a grant, a second row spent by the send (`consumeSendGrant`)
+ * before any SMTP connection exists. The proof is not bound to the XML hash: the file is built
+ * afterwards, by the owner's browser, in the same flow.
  */
+
+/** What a challenge issued before the file exists is bound to (the invoice only). */
+export const FINALIZE_BINDING = "finalize";
+/** Marks a `send_challenges` row that is a verified grant to send, not a challenge. */
+const GRANT_BINDING = "grant";
+/** A grant is spent within this time or it lapses (reserve, build, upload and send take seconds). */
+export const GRANT_TTL_MS = 5 * 60 * 1000;
 
 /** A challenge is answered within this time or it is refused. */
 export const CHALLENGE_TTL_MS = 2 * 60 * 1000;
-
-const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/, "Expected a lowercase hex SHA-256.");
-
-const issueBody = z.object({ xmlSha256: sha256Hex });
 
 /** What the browser sends back to the send endpoint alongside the invoice. */
 export const sendAnswerSchema = z.object({
@@ -48,6 +53,7 @@ export type RefusalReason =
   | "already_used"
   | "wrong_invoice"
   | "wrong_xml"
+  | "no_grant"
   | "no_answer"
   | "invalid_passkey"
   | "invalid_totp"
@@ -75,7 +81,7 @@ function rpId(env: Bindings, requestUrl: string): string {
 export async function issueSendChallenge(
   env: Bindings,
   requestUrl: string,
-  input: { userId: string; invoiceId: string | null; xmlSha256: string },
+  input: { userId: string; invoiceId: string | null; xmlSha256?: string },
 ) {
   const db = drizzle(env.DB, { schema });
   const passkeys = await db
@@ -110,7 +116,7 @@ export async function issueSendChallenge(
       challengeId,
       options.challenge,
       input.invoiceId,
-      input.xmlSha256,
+      input.xmlSha256 ?? FINALIZE_BINDING,
       now + CHALLENGE_TTL_MS,
       now,
     ),
@@ -134,7 +140,7 @@ export async function issueSendChallenge(
 export async function verifySendAuthorization(
   env: Bindings,
   request: Request,
-  input: { userId: string; invoiceId: string | null; xmlSha256: string; answer: SendAnswer },
+  input: { userId: string; invoiceId: string | null; xmlSha256?: string; answer: SendAnswer },
 ): Promise<SendAuthorization> {
   const now = Date.now();
   const claimed = await env.DB.prepare(
@@ -152,7 +158,7 @@ export async function verifySendAuthorization(
     return refuse(row.used_at === null ? "expired" : "already_used");
   }
   if (claimed.invoice_id !== input.invoiceId) return refuse("wrong_invoice");
-  if (claimed.xml_sha256 !== input.xmlSha256) return refuse("wrong_xml");
+  if (claimed.xml_sha256 !== (input.xmlSha256 ?? FINALIZE_BINDING)) return refuse("wrong_xml");
 
   if (input.answer.passkey) {
     return verifyPasskey(env, request, input.userId, claimed.challenge, input.answer.passkey);
@@ -256,23 +262,67 @@ async function verifyTotp(
 
 export const sendAuthorization = new Hono<{ Bindings: Bindings; Variables: SessionVariables }>();
 
-/** `POST /api/invoices/:id/send-challenge` with `{ xmlSha256 }`: starts one authorized send. */
+/** `POST /api/invoices/:id/send-challenge`: starts the proof of presence for one send. */
 sendAuthorization.post("/:id/send-challenge", async (c) => {
-  const parsed = issueBody.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) throw makeError("bad_request", "Expected { xmlSha256 } as lowercase hex.");
   const invoiceId = c.req.param("id");
   const invoice = await c.env.DB.prepare("SELECT 1 AS found FROM invoices WHERE id = ?")
     .bind(invoiceId)
     .first();
   if (!invoice) throw makeError("not_found");
-  return c.json(
-    await issueSendChallenge(c.env, c.req.url, {
-      userId: c.get("userId"),
-      invoiceId,
-      xmlSha256: parsed.data.xmlSha256,
-    }),
-  );
+  return c.json(await issueSendChallenge(c.env, c.req.url, { userId: c.get("userId"), invoiceId }));
 });
+
+const authorizeBody = z.object({ answer: sendAnswerSchema });
+
+/**
+ * `POST /api/invoices/:id/authorize` with `{ answer }`: verifies the passkey or code and, when it
+ * holds, records a grant for this invoice that the send spends. Nothing else changes.
+ */
+sendAuthorization.post("/:id/authorize", async (c) => {
+  const invoiceId = c.req.param("id");
+  const parsed = authorizeBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) throw makeError("bad_request", "Expected { answer }.");
+  const invoice = await c.env.DB.prepare("SELECT 1 AS found FROM invoices WHERE id = ?")
+    .bind(invoiceId)
+    .first();
+  if (!invoice) throw makeError("not_found");
+  const authorization = await verifySendAuthorization(c.env, c.req.raw, {
+    userId: c.get("userId"),
+    invoiceId,
+    answer: parsed.data.answer,
+  });
+  if (!authorization.ok) throw sendRefusedError(authorization.reason);
+  const now = Date.now();
+  await c.env.DB.prepare(
+    `INSERT INTO send_challenges (id, challenge, invoice_id, xml_sha256, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      crypto.randomUUID(),
+      crypto.randomUUID(),
+      invoiceId,
+      GRANT_BINDING,
+      now + GRANT_TTL_MS,
+      now,
+    )
+    .run();
+  return c.json({ method: authorization.method });
+});
+
+/** Spends the invoice's grant, once: true when a valid one existed. Call right before the send. */
+export async function consumeSendGrant(env: Bindings, invoiceId: string): Promise<boolean> {
+  const now = Date.now();
+  const spent = await env.DB.prepare(
+    `UPDATE send_challenges SET used_at = ?1
+     WHERE id = (SELECT id FROM send_challenges
+                 WHERE invoice_id = ?2 AND xml_sha256 = ?3 AND used_at IS NULL AND expires_at >= ?1
+                 ORDER BY created_at DESC LIMIT 1)
+     RETURNING id`,
+  )
+    .bind(now, invoiceId, GRANT_BINDING)
+    .first();
+  return spent !== null;
+}
 
 /** Refusal reason to the problem+json the send endpoint returns (never says which secret). */
 export function sendRefusedError(reason: RefusalReason) {

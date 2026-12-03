@@ -7,6 +7,7 @@ import { ApiError } from "../../shared/errors";
 import { formatDate } from "../../shared/format";
 import { describeXsdErrors } from "../lib/fatturapa-errors";
 import type { FinalizeProblem } from "../lib/finalize-checks";
+import { pollAfterSend } from "../lib/poll-after-send";
 import {
   MANUAL_STEPS,
   runSendFlow,
@@ -15,7 +16,6 @@ import {
   SendFlowError,
   type SendStep,
 } from "../lib/send-flow";
-import { pollAfterSend } from "../lib/poll-after-send";
 import { cn } from "../lib/utils";
 import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";

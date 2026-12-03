@@ -117,21 +117,20 @@ export const uploadXml = (id: string, xml: Uint8Array) =>
     headers: { "Content-Type": "application/xml" },
     body: xml as BodyInit,
   });
-export const requestSendChallenge = (id: string, xmlSha256: string) =>
+export const requestSendChallenge = (id: string) =>
   send<{
     challengeId: string;
     options: unknown;
     passkeyAvailable: boolean;
     totpAvailable: boolean;
-  }>("POST", `/api/invoices/${id}/send-challenge`, { xmlSha256 });
-export const sendInvoice = (id: string, answer: unknown) =>
-  send<{ messageId: string; fileName: string; to: string }>("POST", `/api/invoices/${id}/send`, {
-    answer,
-  });
+  }>("POST", `/api/invoices/${id}/send-challenge`, {});
+/** Verifies the passkey or code; the send then spends the grant it records. */
+export const authorizeSend = (id: string, answer: unknown) =>
+  send<{ method: "passkey" | "totp" }>("POST", `/api/invoices/${id}/authorize`, { answer });
+export const sendInvoice = (id: string) =>
+  send<{ messageId: string; fileName: string; to: string }>("POST", `/api/invoices/${id}/send`, {});
 /** Polls the mailbox now (the receipts of a send arrive within a minute). */
 export const pollMailboxNow = () => send<{ ran: boolean }>("POST", "/api/jobs/poll", {});
-export const manualAuthorize = (id: string, answer: unknown) =>
-  send<{ method: "passkey" | "totp" }>("POST", `/api/invoices/${id}/manual/authorize`, { answer });
 export const manualHandedOver = (id: string) =>
   send<{ ok: true }>("POST", `/api/invoices/${id}/manual/handed-over`, {});
 export const manualDelivered = (id: string) =>

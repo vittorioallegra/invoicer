@@ -57,11 +57,6 @@ afterEach(() => {
   channelDeps.create = defaultCreate;
 });
 
-const sha256 = async (bytes: Uint8Array) =>
-  [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource))]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
 const xmlFor = (fileName: string, extra = "") => {
   const progressive = /_([A-Za-z0-9]+)\.xml$/.exec(fileName)?.[1];
   return new TextEncoder().encode(
@@ -117,25 +112,33 @@ async function uploadXml(id: string) {
   return { fileName, xml };
 }
 
-/** Challenge bound to `hash` and a passkey answer to it. */
-async function answer(id: string, hash: string) {
+/** A challenge for the invoice and a passkey answer to it. */
+async function answer(id: string) {
   const { body } = await owner.json<{
     challengeId: string;
     options: { challenge: string; rpId: string };
-  }>(`/api/invoices/${id}/send-challenge`, { body: { xmlSha256: hash } });
+  }>(`/api/invoices/${id}/send-challenge`, { body: {} });
   return {
     challengeId: body.challengeId,
     passkey: await device.assert({ challenge: body.options.challenge, rpId: body.options.rpId }),
   };
 }
 
-const sendWith = (id: string, a: unknown) =>
+type SendBody = { code?: string; detail?: string; messageId?: string; to?: string };
+const authorize = (id: string, a: unknown) =>
+  owner.json<SendBody>(`/api/invoices/${id}/authorize`, { body: { answer: a } });
+const sendRaw = (id: string) =>
   owner.json<{ code?: string; detail?: string; messageId?: string; to?: string }>(
     `/api/invoices/${id}/send`,
-    { body: { answer: a } },
+    { body: {} },
   );
-const sendOk = async (id: string, xml: Uint8Array) =>
-  sendWith(id, await answer(id, await sha256(xml)));
+/** The proof of presence first, then the send: the answer's refusal is the refusal returned. */
+const sendWith = async (id: string, a: unknown) => {
+  const proof = await authorize(id, a);
+  if (proof.status !== 200) return proof;
+  return sendRaw(id);
+};
+const sendOk = async (id: string) => sendWith(id, await answer(id));
 
 const outcomeRow = (id: string) =>
   env.DB.prepare(
@@ -215,29 +218,51 @@ beforeAll(async () => {
     .run();
 });
 
-describe("AC 5: a send needs a valid assertion, and no socket exists before it", () => {
-  it("refuses a missing, wrong-hash, wrong-invoice and replayed answer without creating a channel", async () => {
+describe("AC 5: a send needs a verified proof of presence, and no socket exists before it", () => {
+  it("refuses an unknown, other-invoice and missing proof without creating a channel", async () => {
     const a = await reserved();
     const other = await reserved();
-    const hash = await sha256(a.xml);
 
     expect((await sendWith(a.id, { challengeId: "nope" })).status).toBe(403);
-    // Challenge bound to a different XML hash (the browser may not choose the hash).
-    expect((await sendWith(a.id, await answer(a.id, "0".repeat(64)))).status).toBe(403);
-    // Challenge issued for another invoice.
-    expect((await sendWith(a.id, await answer(other.id, hash))).status).toBe(403);
-    // Replay of a used answer.
-    const good = await answer(a.id, hash);
-    const first = await sendWith(a.id, good);
-    expect(first.status).toBe(200);
-    // The attempt is already out, so a replay is refused before it even reaches the assertion.
-    expect((await sendWith(a.id, good)).status).toBe(409);
-    expect(created).toBe(1);
-    expect(sent).toHaveLength(1);
-    expect((await outcomeRow(other.id))?.outcome).toBe("none");
+    // A challenge issued for another invoice.
+    expect((await sendWith(a.id, await answer(other.id))).status).toBe(403);
+    // No proof at all: the send itself refuses.
+    expect((await sendRaw(a.id)).status).toBe(403);
+    expect(created).toBe(0);
+    expect(sent).toHaveLength(0);
+    expect((await outcomeRow(a.id))?.outcome).toBe("none");
   });
 
-  it("opens no SMTP socket before the assertion is verified (real channel factory)", async () => {
+  it("spends the grant once and only for its own invoice", async () => {
+    const a = await reserved();
+    const other = await reserved();
+    expect((await authorize(a.id, await answer(a.id))).status).toBe(200);
+    // The grant belongs to the first invoice.
+    expect((await sendRaw(other.id)).status).toBe(403);
+    expect((await sendRaw(a.id)).status).toBe(200);
+    expect(created).toBe(1);
+    // Spent: the attempt is out, and no second send rides on it.
+    expect((await sendRaw(a.id)).status).toBe(409);
+    expect(sent).toHaveLength(1);
+    // An answer is single-use too.
+    const good = await answer(other.id);
+    expect((await authorize(other.id, good)).status).toBe(200);
+    expect((await authorize(other.id, good)).status).toBe(403);
+  });
+
+  it("refuses a grant that lapsed", async () => {
+    const a = await reserved();
+    expect((await authorize(a.id, await answer(a.id))).status).toBe(200);
+    await env.DB.prepare(
+      "UPDATE send_challenges SET expires_at = ? WHERE invoice_id = ? AND xml_sha256 = 'grant'",
+    )
+      .bind(Date.now() - 1000, a.id)
+      .run();
+    expect((await sendRaw(a.id)).status).toBe(403);
+    expect(created).toBe(0);
+  });
+
+  it("opens no SMTP socket before the proof is verified (real channel factory)", async () => {
     channelDeps.create = defaultCreate;
     let connects = 0;
     smtpDeps.connect = async () => {
@@ -246,39 +271,22 @@ describe("AC 5: a send needs a valid assertion, and no socket exists before it",
     };
     const a = await reserved();
     expect((await sendWith(a.id, { challengeId: "nope" })).status).toBe(403);
-    expect((await sendWith(a.id, await answer(a.id, "f".repeat(64)))).status).toBe(403);
+    expect((await sendRaw(a.id)).status).toBe(403);
     expect(connects).toBe(0);
-    const ok = await sendOk(a.id, a.xml);
+    const ok = await sendOk(a.id);
     expect(ok.status).toBe(200);
     expect(connects).toBe(1);
   });
 
-  it("computes the hash from the stored XML, so replacing the XML invalidates an approval", async () => {
-    const a = await reserved();
-    const approved = await answer(a.id, await sha256(a.xml));
-    // The stored XML changes after the owner approved the old one.
-    await owner.json(`/api/invoices/${a.id}/xml`, {
-      method: "PUT",
-      body: xmlFor(a.fileName, "<Changed/>"),
-      contentType: "application/xml",
-    });
-    expect((await sendWith(a.id, approved)).status).toBe(403);
-    expect(created).toBe(0);
-  });
-
   it("accepts a fresh TOTP code as the fallback", async () => {
     const a = await reserved();
-    const { body } = await owner.json<{ challengeId: string }>(
-      `/api/invoices/${a.id}/send-challenge`,
-      { body: { xmlSha256: await sha256(a.xml) } },
-    );
+    const challenge = () =>
+      owner.json<{ challengeId: string }>(`/api/invoices/${a.id}/send-challenge`, { body: {} });
+    const { body } = await challenge();
     const wrong = await sendWith(a.id, { challengeId: body.challengeId, totp: "000000" });
     expect(wrong.status).toBe(403);
     expect(created).toBe(0);
-    const { body: again } = await owner.json<{ challengeId: string }>(
-      `/api/invoices/${a.id}/send-challenge`,
-      { body: { xmlSha256: await sha256(a.xml) } },
-    );
+    const { body: again } = await challenge();
     const ok = await sendWith(a.id, {
       challengeId: again.challengeId,
       totp: await totpCode(totpUri),
@@ -294,7 +302,7 @@ describe("sending and the stored outcome", () => {
     behaviour = async () => {
       seen.during = await outcomeRow(a.id);
     };
-    const res = await sendOk(a.id, a.xml);
+    const res = await sendOk(a.id);
     expect(res.status).toBe(200);
     expect(sent[0]).toMatchObject({ fileName: a.fileName, to: "sdi01@pec.fatturapa.it" });
     expect(sent[0]?.xml).toEqual(a.xml);
@@ -316,7 +324,7 @@ describe("sending and the stored outcome", () => {
     ).run();
     try {
       const a = await reserved();
-      await sendOk(a.id, a.xml);
+      await sendOk(a.id);
       expect(sent[0]?.to).toBe("sdi99@pec.fatturapa.it");
       expect((await outcomeRow(a.id))?.sdi).toBe("sdi99@pec.fatturapa.it");
     } finally {
@@ -329,7 +337,7 @@ describe("sending and the stored outcome", () => {
     behaviour = async () => {
       throw new ChannelError("mailbox_full", "none");
     };
-    const res = await sendOk(a.id, a.xml);
+    const res = await sendOk(a.id);
     expect(res.status).toBe(502);
     expect(res.body.code).toBe("pec_mailbox_full");
     expect(await outcomeRow(a.id)).toMatchObject({
@@ -345,7 +353,7 @@ describe("sending and the stored outcome", () => {
       { body: {} },
     );
     expect(again.body.transmission.fileName).toBe(a.fileName);
-    expect((await sendOk(a.id, a.xml)).status).toBe(200);
+    expect((await sendOk(a.id)).status).toBe(200);
   });
 
   it("timeout after reserve: unknown, no release, no retry in the quiet period, new file after", async () => {
@@ -354,7 +362,7 @@ describe("sending and the stored outcome", () => {
     behaviour = async () => {
       throw new ChannelError("unknown_outcome", "unknown");
     };
-    const res = await sendOk(a.id, a.xml);
+    const res = await sendOk(a.id);
     expect(res.status).toBe(504);
     expect(res.body.code).toBe("send_outcome_unknown");
     expect((await outcomeRow(a.id))?.outcome).toBe("unknown");
@@ -368,7 +376,7 @@ describe("sending and the stored outcome", () => {
     });
     expect(early.status).toBe(409);
     expect(early.body.detail).toContain("quiet_period");
-    expect((await sendOk(a.id, a.xml)).status).toBe(409);
+    expect((await sendOk(a.id)).status).toBe(409);
     expect((await transmissions(a.id)).attempts).toHaveLength(1);
 
     await env.DB.prepare("UPDATE transmissions SET updated_at = ? WHERE invoice_id = ?")
@@ -403,9 +411,9 @@ describe("sending and the stored outcome", () => {
     expect(next.status).toBe(200);
     expect(next.body.transmission.attempt).toBe(2);
     expect(next.body.transmission.fileName).not.toBe(a.fileName);
-    const xml2 = (await uploadXml(a.id)).xml;
+    await uploadXml(a.id);
     behaviour = async () => undefined;
-    expect((await sendOk(a.id, xml2)).status).toBe(200);
+    expect((await sendOk(a.id)).status).toBe(200);
     const after = await outcomeRow(a.id);
     expect(after).toMatchObject({ number: before?.number, issueDate: before?.issueDate });
     expect(after?.fileName).toBe(next.body.transmission.fileName);
@@ -417,7 +425,7 @@ describe("sending and the stored outcome", () => {
       "CREATE TRIGGER fail_complete BEFORE UPDATE OF send_outcome ON transmissions WHEN NEW.send_outcome = 'complete' BEGIN SELECT RAISE(ABORT, 'boom'); END",
     );
     try {
-      const res = await sendOk(a.id, a.xml);
+      const res = await sendOk(a.id);
       expect(res.status).toBe(500);
     } finally {
       await env.DB.exec("DROP TRIGGER fail_complete");
@@ -443,7 +451,7 @@ describe("sending and the stored outcome", () => {
 describe("rejection and resend", () => {
   async function rejected() {
     const a = await reserved();
-    expect((await sendOk(a.id, a.xml)).status).toBe(200);
+    expect((await sendOk(a.id)).status).toBe(200);
     const now = Date.now();
     await env.DB.batch([
       env.DB.prepare("UPDATE invoices SET state = 'rejected', state_rank = 6 WHERE id = ?").bind(
@@ -473,8 +481,8 @@ describe("rejection and resend", () => {
     );
     expect(next.status).toBe(200);
     expect(next.body.transmission.fileName).not.toBe(a.fileName);
-    const { xml } = await uploadXml(a.id);
-    expect((await sendOk(a.id, xml)).status).toBe(200);
+    await uploadXml(a.id);
+    expect((await sendOk(a.id)).status).toBe(200);
     const after = await outcomeRow(a.id);
     expect(after).toMatchObject({
       state: "sending",
@@ -502,7 +510,7 @@ describe("rejection and resend", () => {
     behaviour = async () => {
       throw new ChannelError("rejected", "none");
     };
-    await sendOk(a.id, a.xml);
+    await sendOk(a.id);
     // Far in the future nothing expires: only an SdI NS starts a deadline.
     expect((await transmissions(a.id)).retry).toEqual({ allowed: true, mode: "same_attempt" });
   });
@@ -540,16 +548,11 @@ describe("sending without the PEC (upload on the Agenzia delle Entrate website)"
 
   it("finalizing without the PEC needs the same proof as a send, and sends nothing", async () => {
     const a = await reserved();
-    const hash = await sha256(a.xml);
-    const manualAuthorize = (answerBody: unknown) =>
-      owner.json(`/api/invoices/${a.id}/manual/authorize`, { body: { answer: answerBody } });
-    expect((await manualAuthorize({ challengeId: "nope" })).status).toBe(403);
-    // A challenge bound to another XML hash is refused too.
-    expect((await manualAuthorize(await answer(a.id, "0".repeat(64)))).status).toBe(403);
-    const good = await answer(a.id, hash);
-    expect((await manualAuthorize(good)).status).toBe(200);
+    expect((await authorize(a.id, { challengeId: "nope" })).status).toBe(403);
+    const good = await answer(a.id);
+    expect((await authorize(a.id, good)).status).toBe(200);
     // The answer is single-use.
-    expect((await manualAuthorize(good)).status).toBe(403);
+    expect((await authorize(a.id, good)).status).toBe(403);
     expect(created).toBe(0);
     expect(await outcomeRow(a.id)).toMatchObject({ outcome: "none", state: "sending" });
   });
@@ -634,7 +637,7 @@ describe("downloads, secrets and the mock channel", () => {
       throw new Error(`${SMTP_ERRORS.authFailed} for ${PEC_USERNAME} / ${PEC_PASSWORD}`);
     };
     const a = await reserved();
-    const res = await sendOk(a.id, a.xml);
+    const res = await sendOk(a.id);
     expect(res.status).toBe(502);
     expect(res.body.code).toBe("pec_auth_failed");
     const everything = JSON.stringify([

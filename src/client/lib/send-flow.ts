@@ -13,11 +13,10 @@ import { formatInvoiceNumber } from "../../shared/numbering";
 import { generateAndStoreInvoicePdf } from "../pdf/generate";
 import { api } from "./api";
 import {
-  manualAuthorize,
+  authorizeSend,
   newAttempt,
   nextNumberQuery,
   releaseNumber,
-  reopenInvoice,
   requestSendChallenge,
   reserveNumber,
   sendInvoice,
@@ -27,21 +26,20 @@ import { numberingSeriesQuery, type ProfileResponse } from "./settings-api";
 import { checkFatturaXml } from "./xsd";
 
 /** The ordered steps of a send, in the order the review sheet shows them. */
-export const SEND_STEPS = ["validate", "reserve", "build", "upload", "authorize", "send"] as const;
+export const SEND_STEPS = ["validate", "authorize", "reserve", "build", "upload", "send"] as const;
 export type SendStep = (typeof SEND_STEPS)[number];
 
 /**
- * The manual AdE channel stops after the files are stored and the owner proved their presence
- * (the same passkey/code as a send, so finalizing is never an accident): nothing is transmitted by
- * the app; the owner downloads the files, uploads them on the portal and confirms the hand-over
- * on the invoice page.
+ * The manual AdE channel asks for the same passkey/code first (so finalizing is never an accident)
+ * and stops after the files are stored: nothing is transmitted by the app; the owner downloads the
+ * files, uploads them on the portal and confirms the hand-over on the invoice page.
  */
 export const MANUAL_STEPS: readonly SendStep[] = [
   "validate",
+  "authorize",
   "reserve",
   "build",
   "upload",
-  "authorize",
 ];
 export type SendChannel = "pec" | "manual";
 
@@ -179,11 +177,11 @@ export async function provisionalNumberFor(
 
 /**
  * The browser side of a send (plan step 12), in order: review data -> XSD validation with the
- * provisional next number -> the Worker reserves the number and sets `sending` -> the final XML
- * and the PDF are built and stored -> the final XML is validated again (a failure releases the
- * number when the release rule allows, and is a definite refusal) -> send challenge bound to the
- * hash of the final XML -> passkey (or TOTP) -> the Worker verifies and sends.
- * Cancelling the passkey prompt throws `cancelled` and leaves the invoice unsent.
+ * provisional next number -> passkey (or TOTP), verified by the Worker, which records a grant ->
+ * the Worker reserves the number and sets `sending` -> the final XML and the PDF are built and
+ * stored -> the final XML is validated again (a failure releases the number when the release rule
+ * allows, and is a definite refusal) -> the Worker spends the grant and sends.
+ * Cancelling or failing the passkey throws before anything changed: the invoice is untouched.
  */
 export async function runSendFlow(
   invoiceId: string,
@@ -212,6 +210,11 @@ export async function runSendFlow(
     );
     await validateOrThrow(provisional.xml, "validate");
   }
+
+  // The passkey (or code) comes before anything changes: cancelling or failing it leaves the
+  // invoice exactly as it was, and the Worker only sends against the grant this earns.
+  step("authorize");
+  await authorizeFirst(invoiceId, hooks);
 
   step("reserve");
   let number = invoice.number;
@@ -254,32 +257,17 @@ export async function runSendFlow(
   const { file } = await uploadXml(invoiceId, bytes);
   if (file.sha256 !== localHash) throw new SendFlowError("build_failed", { step: "upload" });
 
-  step("authorize");
-  if (!hooks.chooseAuthorization) throw new SendFlowError("build_failed", { step: "authorize" });
-  if (channel === "manual") {
-    try {
-      await manualAuthorize(invoiceId, await askAuthorization(invoiceId, localHash, hooks));
-    } catch (error) {
-      // Nothing was approved: give the number back and return the invoice to a draft.
-      if (fresh) await reopenInvoice(invoiceId).catch(() => undefined);
-      throw error;
-    }
-    return { messageId: null, fileName };
-  }
-  const answer = await askAuthorization(invoiceId, localHash, hooks);
+  if (channel === "manual") return { messageId: null, fileName };
+
   step("send");
-  const result = await sendInvoice(invoiceId, answer);
+  const result = await sendInvoice(invoiceId);
   return { messageId: result.messageId, fileName: result.fileName };
 }
 
-/** The challenge for this exact XML and the owner's answer to it (passkey prompt or TOTP). */
-async function askAuthorization(
-  invoiceId: string,
-  localHash: string,
-  hooks: SendFlowHooks,
-): Promise<Record<string, unknown>> {
+/** The challenge for this invoice and the owner's answer to it (passkey prompt or TOTP), verified. */
+async function authorizeFirst(invoiceId: string, hooks: SendFlowHooks): Promise<void> {
   if (!hooks.chooseAuthorization) throw new SendFlowError("build_failed", { step: "authorize" });
-  const challenge = await requestSendChallenge(invoiceId, localHash);
+  const challenge = await requestSendChallenge(invoiceId);
   const choice = await hooks.chooseAuthorization({
     passkey: challenge.passkeyAvailable,
     totp: challenge.totpAvailable,
@@ -297,5 +285,5 @@ async function askAuthorization(
       throw new SendFlowError("cancelled", { step: "authorize" });
     }
   }
-  return answer;
+  await authorizeSend(invoiceId, answer);
 }

@@ -96,7 +96,9 @@ settle the open ones):
   Worker (below); the app only ever reads (EXAMINE, PEEK) and never deletes mail.
 - **Explicit confirmation on send:** every send to the SdI needs a fresh passkey check
   (Face ID; TOTP code as fallback), verified by the Worker against a single-use challenge
-  bound to that invoice and its final XML, and gating the SMTP send. It doubles as a deliberate
+  bound to that invoice; the verified proof becomes a five-minute grant that the send spends
+  before the SMTP session (the proof is not bound to the XML hash: the browser builds the file
+  right after, in the same flow). It doubles as a deliberate
   "yes, send it", so a stray click (or a script running as the owner) never sends an invoice.
 - A client-side vault for the PEC password was considered and rejected: whoever can deploy
   code could capture it anyway, so it protected only against a database leak.
@@ -240,9 +242,11 @@ settle the open ones):
   the XSD, send readiness) and, if valid, numbered, finalised and sent. Confirming runs the
   checks that need no number first: when any fails, the dialog lists them (each with a link that
   focuses its field, or a link to the company details) and nothing is saved, numbered or sent.
-  When all pass, what is on screen is saved, then the send flow runs (reserve the number, build
-  and store XML and PDF, passkey or authenticator code, send). The channel is the PEC when it is
-  ready; otherwise the invoice is numbered and finalised (with the same passkey or code proof as a send, `POST /api/invoices/:id/manual/authorize`; a cancelled or refused proof returns it to a draft), the XML is stored for the owner to upload on
+  When all pass, what is on screen is saved, then the send flow runs (XSD check with the
+  provisional number, passkey or authenticator code, reserve the number, build and store XML and
+  PDF, send). The passkey comes first, before anything changes: a cancelled or refused proof leaves
+  the invoice as it was. The channel is the PEC when it is ready; otherwise the invoice is numbered
+  and finalised (after the same proof, `POST /api/invoices/:id/authorize`), the XML is stored for the owner to upload on
   the Agenzia delle Entrate website (it is in the "⋯" menu) and the app sends nothing. Back on the
   invoice page the owner presses "Sent" (state `sent`; the
   courtesy email is queued at that moment, there being no SdI receipt to wait for) or "Edit" when
@@ -479,10 +483,11 @@ settle the open ones):
   force on the AdE site at implementation time (1.2.3 per specifiche tecniche 1.9, to be
   re-checked), validated against the official XSD before sending; validation errors block
   sending and are shown in plain language next to the field.
-- Send flow: "Finalize" → confirmation and checks (see Editor actions) → number reserved, final XML and PDF built
-  and stored → passkey check (Face ID) → the Worker verifies it and sends the XML as a PEC
-  attachment over SMTP (implicit TLS, port 465), stores the result (message id, file name) and
-  moves the invoice to `sent` once the PEC delivery receipt from the SdI mailbox arrives. The app polls the mailbox
+- Send flow: "Finalize" → confirmation and checks (see Editor actions) → passkey check (Face ID),
+  verified by the Worker, which records a short-lived grant → number reserved, final XML and PDF
+  built and stored → the Worker spends the grant and sends the XML as a PEC attachment over SMTP
+  (implicit TLS, port 465), stores the result (message id, file name) and moves the invoice to
+  `sent` once the PEC delivery receipt from the SdI mailbox arrives. The app polls the mailbox
   right after a send (`POST /api/jobs/poll`, about 15 and 45 seconds later) so the receipts show
   up in seconds instead of at the next ten-minute tick.
 - File name `IT<idcodice>_<progressive>.xml`, which we control; a new progressive for every
@@ -628,9 +633,10 @@ settle the open ones):
 4. Secrets stay where the security model puts them: a test with a known PEC username and
    password asserts they appear in no D1 row, API response, stored message or log line, also
    when the IMAP or SMTP server echoes an error.
-5. Sending requires a fresh passkey (or TOTP) check verified by the Worker; a replayed,
-   expired or other-invoice assertion is refused, no SMTP connection is opened without it, and
-   cancelling leaves the invoice unsent.
+5. Sending requires a fresh passkey (or TOTP) check verified by the Worker, asked before the
+   number is reserved; a replayed, expired or other-invoice assertion is refused, a lapsed or
+   spent grant sends nothing, no SMTP connection is opened without a grant, and cancelling leaves
+   the invoice exactly as it was.
 6. For each of these fixtures the generated XML passes the official FatturaPA XSD and the
    totals equal the expected values to the cent: (a) RF01 Italian company, 22% VAT,
    ritenuta 20%, rivalsa INPS 4%; (b) RF19 forfettario Italian private person, N2.2 with
