@@ -503,7 +503,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
     mutationFn: (id: string) => deleteInvoice(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      void navigate({ to: "/" });
+      void navigate({ to: "/invoices" });
     },
   });
 
