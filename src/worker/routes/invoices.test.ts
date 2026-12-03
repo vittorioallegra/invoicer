@@ -399,6 +399,19 @@ describe("reserving a number through the API", () => {
     expect(noProfile.status).toBe(409);
     await env.DB.prepare("UPDATE profile SET vat_number = '12345678903' WHERE id = 1").run();
     await env.DB.prepare("UPDATE settings SET pec_test_ok = 1 WHERE id = 1").run();
+
+    // With a codice fiscale on the profile, files are named (and sent) under it: the AdE refuses
+    // the partita IVA as IdTrasmittente.
+    await bindings.DB.prepare(
+      "UPDATE profile SET tax_code = 'RSSMRA80A01H501U' WHERE id = 1",
+    ).run();
+    const second = await create();
+    const named = await owner.json<{ reservation: { transmission: { fileName: string } } }>(
+      `/api/invoices/${second.id}/reserve-number`,
+      { body: {} },
+    );
+    expect(named.body.reservation.transmission.fileName).toMatch(/^ITRSSMRA80A01H501U_\d{5}\.xml$/);
+    await env.DB.prepare("UPDATE profile SET tax_code = NULL WHERE id = 1").run();
   });
 });
 

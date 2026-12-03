@@ -3,7 +3,7 @@ import { type ClientData, isItalianClientType } from "../client";
 import { type InvoiceBody, invoiceTotalsInput } from "../invoice";
 import { type ProfileData, phoneForXml, type RegimeFiscale } from "../profile";
 import { computeTotals, type Natura, STAMP_CENTS, type Totals } from "../totals";
-import { encodeFileProgressive, fatturaFileName } from "./file-name";
+import { encodeFileProgressive, fatturaFileName, transmitterId } from "./file-name";
 import { formatBasisPoints, formatCents, formatQuantity, formatUnitPrice } from "./numbers";
 import {
   CAUSALE_MAX,
@@ -161,7 +161,7 @@ export function buildFatturaXml(input: FatturaInput): FatturaResult {
   const totals = planTotals(invoice);
   const data = invoice.data;
   const progressive = encodeFileProgressive(input.fileProgressive);
-  const fileName = fatturaFileName(issuer.country, issuer.vatNumber, input.fileProgressive);
+  const fileName = fatturaFileName(issuer.country, transmitterId(issuer), input.fileProgressive);
   const ritenutaOn = invoice.data.ritenuta !== null;
   const cassa = invoice.data.cassa;
 
@@ -331,7 +331,7 @@ export function buildFatturaXml(input: FatturaInput): FatturaResult {
       "@_xsi:schemaLocation": `${FATTURAPA_NAMESPACE} http://www.fatturapa.gov.it/export/fatturazione/sdi/fatturapa/v1.2/Schema_del_file_xml_FatturaPA_versione_1.2.xsd`,
       FatturaElettronicaHeader: {
         DatiTrasmissione: node({
-          IdTrasmittente: { IdPaese: issuer.country, IdCodice: issuer.vatNumber },
+          IdTrasmittente: { IdPaese: issuer.country, IdCodice: transmitterId(issuer) },
           ProgressivoInvio: progressive,
           FormatoTrasmissione: FATTURAPA_FORMAT,
           CodiceDestinatario: foreignRecipient ? "XXXXXXX" : client.recipientCode,

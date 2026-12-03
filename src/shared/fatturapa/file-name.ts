@@ -30,6 +30,15 @@ export function decodeFileProgressive(text: string): number | null {
   return [...text].reduce((sum, char) => sum * 36 + DIGITS.indexOf(char), 0);
 }
 
+/**
+ * The `IdTrasmittente/IdCodice` of the owner's files (and the id in their file names): the codice
+ * fiscale, not the partita IVA. The Agenzia delle Entrate refuses a sole trader's partita IVA there
+ * (error 00300, "IdCodice non valido"); for a company the codice fiscale is the same 11 digits.
+ */
+export function transmitterId(profile: { taxCode: string | null; vatNumber: string }): string {
+  return profile.taxCode || profile.vatNumber;
+}
+
 /** `IT01234567890_0000A.xml` for the issuer's id and a counter value. */
 export function fatturaFileName(idPaese: string, idCodice: string, progressive: number): string {
   return `${idPaese}${idCodice}_${encodeFileProgressive(progressive)}.xml`;

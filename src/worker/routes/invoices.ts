@@ -5,6 +5,7 @@ import type { ZodError } from "zod";
 import * as schema from "../../db/schema";
 import type { ClientRecord } from "../../shared/client";
 import { romeDateTime } from "../../shared/cron";
+import { transmitterId } from "../../shared/fatturapa/file-name";
 import {
   decodeImportMeta,
   IMPORT_META_HEADER,
@@ -360,7 +361,11 @@ invoices.post("/:id/reserve-number", async (c) => {
     }
   }
   const profile = await drizzle(c.env.DB, { schema })
-    .select({ country: schema.profile.country, vatNumber: schema.profile.vatNumber })
+    .select({
+      country: schema.profile.country,
+      vatNumber: schema.profile.vatNumber,
+      taxCode: schema.profile.taxCode,
+    })
     .from(schema.profile)
     .where(eq(schema.profile.id, 1))
     .get();
@@ -369,7 +374,7 @@ invoices.post("/:id/reserve-number", async (c) => {
     invoiceId: id,
     now: new Date(),
     idPaese: profile.country,
-    idCodice: profile.vatNumber,
+    idCodice: transmitterId(profile),
   });
   return c.json({ reservation, invoice: await requireInvoice(c.env.DB, id) });
 });

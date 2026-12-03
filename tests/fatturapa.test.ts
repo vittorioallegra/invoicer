@@ -35,7 +35,7 @@ describe("AC 6: fixtures (a)-(g) produce XML that passes the official XSD", () =
       const result = await validateFatturaXml(xml, assets);
       expect(result.errors).toEqual([]);
       expect(result.valid).toBe(true);
-      expect(fileName).toBe("IT12345678903_00007.xml");
+      expect(fileName).toBe("ITRSSMRA80A01H501U_00007.xml");
 
       // Totals equal the expected values to the cent, in the document currency; the USD
       // fixture is converted to euro, so its totals are checked against the rate below.
@@ -278,6 +278,27 @@ describe("text that the XSD would refuse", () => {
     const result = await validateFatturaXml(broken, assets);
     expect(result.valid).toBe(false);
     expect(result.errors[0]?.message).toContain("CAP");
+  });
+});
+
+describe("transmitter id", () => {
+  const build = (taxCode: string | null) => {
+    const input = fixtureToFatturaInput(fixture("a"));
+    return buildFatturaXml({ ...input, issuer: { ...input.issuer, taxCode } });
+  };
+
+  it("is the codice fiscale, in IdTrasmittente and in the file name (the AdE refuses the partita IVA)", () => {
+    const { xml, fileName } = build("RSSMRA80A01H501U");
+    expect(fileName).toBe("ITRSSMRA80A01H501U_00001.xml");
+    expect(xml).toMatch(
+      /<IdTrasmittente>\s*<IdPaese>IT<\/IdPaese>\s*<IdCodice>RSSMRA80A01H501U<\/IdCodice>/,
+    );
+    // The seller's own VAT id is still the partita IVA.
+    expect(xml).toMatch(/<IdFiscaleIVA>\s*<IdPaese>IT<\/IdPaese>\s*<IdCodice>12345678903</);
+  });
+
+  it("falls back to the partita IVA when no codice fiscale is set", () => {
+    expect(build(null).fileName).toBe("IT12345678903_00001.xml");
   });
 });
 

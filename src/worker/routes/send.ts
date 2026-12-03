@@ -7,6 +7,7 @@ import { retryDecision } from "../../shared/channel/quiet-period";
 import { sdiAddressFor } from "../../shared/channel/sdi-address";
 import { ChannelError, type ChannelErrorCode } from "../../shared/channel/types";
 import type { ErrorCode } from "../../shared/errors";
+import { transmitterId } from "../../shared/fatturapa/file-name";
 import { REJECTION_EVENT_TYPE, rejectionDeadline } from "../../shared/invoice";
 import { INVOICE_STATES } from "../../shared/invoice-state";
 import {
@@ -219,7 +220,11 @@ send.post("/:id/new-attempt", async (c) => {
 
   if (allocate) {
     const profile = await drizzle(c.env.DB, { schema })
-      .select({ country: schema.profile.country, vatNumber: schema.profile.vatNumber })
+      .select({
+        country: schema.profile.country,
+        vatNumber: schema.profile.vatNumber,
+        taxCode: schema.profile.taxCode,
+      })
       .from(schema.profile)
       .where(eq(schema.profile.id, 1))
       .get();
@@ -228,7 +233,7 @@ send.post("/:id/new-attempt", async (c) => {
       invoiceId: id,
       now: new Date(now),
       idPaese: profile.country,
-      idCodice: profile.vatNumber,
+      idCodice: transmitterId(profile),
     });
     if (invoice.state === "rejected") {
       await c.env.DB.prepare(
