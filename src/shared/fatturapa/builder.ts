@@ -262,19 +262,12 @@ export function buildFatturaXml(input: FatturaInput): FatturaResult {
   }
 
   const payment = data.payment;
-  // Reference date + days must equal the due date, which only holds for custom days from the
-  // invoice date; the other terms are written as the due date alone.
-  const terms = payment.terms?.kind === "custom" ? payment.terms : null;
   const datiPagamento = payment.method
     ? node({
         CondizioniPagamento: "TP02",
         DettaglioPagamento: node({
           Beneficiario: payment.accountHolder ? toLatin(payment.accountHolder, 200) : undefined,
           ModalitaPagamento: payment.method,
-          // Custom days are described next to the due date they give. Order follows the XSD
-          // sequence.
-          DataRiferimentoTerminiPagamento: terms ? input.issueDate : undefined,
-          GiorniTerminiPagamento: terms ? String(terms.days) : undefined,
           DataScadenzaPagamento: invoice.dueDate ?? undefined,
           ImportoPagamento: formatCents(totals.amountDueCents),
           IstitutoFinanziario: payment.bankName ? toLatin(payment.bankName, 80) : undefined,

@@ -444,27 +444,20 @@ describe("payment terms", () => {
     };
   };
 
-  it("writes the days, the reference date and the due date, and validates", async () => {
-    const df = buildFatturaXml(withTerms({ kind: "custom", days: 30 })).xml;
-    expect((await validateFatturaXml(df, assets)).errors).toEqual([]);
-    expect(df).toContain(
-      "<DataRiferimentoTerminiPagamento>2026-11-10</DataRiferimentoTerminiPagamento>",
-    );
-    expect(df).toContain("<GiorniTerminiPagamento>30</GiorniTerminiPagamento>");
-    expect(df).toContain("<DataScadenzaPagamento>2026-12-10</DataScadenzaPagamento>");
-
-    const zero = buildFatturaXml(withTerms({ kind: "custom", days: 0 })).xml;
-    expect((await validateFatturaXml(zero, assets)).errors).toEqual([]);
-    expect(zero).toContain("<GiorniTerminiPagamento>0</GiorniTerminiPagamento>");
-
+  it("writes only the due date for every kind of terms, and validates", async () => {
     const dueOnly = {
+      custom_30: "2026-12-10",
       invoice_date: "2026-11-10",
       eom_15: "2026-12-15",
       eom_30: "2026-12-31",
       eom_60: "2027-01-31",
     } as const;
     for (const [kind, due] of Object.entries(dueOnly)) {
-      const xml = buildFatturaXml(withTerms({ kind: kind as keyof typeof dueOnly })).xml;
+      const terms =
+        kind === "custom_30"
+          ? ({ kind: "custom", days: 30 } as const)
+          : ({ kind: kind as Exclude<keyof typeof dueOnly, "custom_30"> } as const);
+      const xml = buildFatturaXml(withTerms(terms)).xml;
       expect((await validateFatturaXml(xml, assets)).errors).toEqual([]);
       expect(xml).not.toContain("DataRiferimentoTerminiPagamento");
       expect(xml).not.toContain("GiorniTerminiPagamento");

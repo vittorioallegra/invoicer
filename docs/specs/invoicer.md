@@ -340,8 +340,8 @@ settle the open ones):
   "custom date" option. Without terms there is no due date and the field is hidden. An invoice
   stored with a hand-set due date keeps it until it is edited. The bank account select (payment
   method MP05) stays in the section, right below the row.
-  The XML keeps `DataScadenzaPagamento` (the computed date) and, for custom terms, adds
-  `GiorniTerminiPagamento` (days) and `DataRiferimentoTerminiPagamento` (the invoice date); the other choices write just `DataScadenzaPagamento`. The PDF prints
+  The XML writes just `DataScadenzaPagamento` (the computed date), whatever the terms, like
+  Fatture in Cloud (no `GiorniTerminiPagamento` / `DataRiferimentoTerminiPagamento`). The PDF prints
   only the due date, not the terms it was computed from.
 - Editor document fields: three rows of two columns from `sm` up (stacked on phones): document
   type and invoice date; numbering series and number; language and currency. For a credit note
