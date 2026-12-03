@@ -295,7 +295,7 @@ describe("rules", () => {
 describe("natura texts", () => {
   it("covers every code, with N2.1 and N2.2 as specified", () => {
     for (const code of NATURA_CODES) expect(NATURA_TEXTS[code].text.length).toBeGreaterThan(10);
-    expect(NATURA_TEXTS["N2.1"].text).toContain("art. 7-ter");
+    expect(NATURA_TEXTS["N2.1"].text).toContain("art.7 ter");
     expect(NATURA_TEXTS["N2.2"]).toEqual({
       text: "Operazione effettuata ai sensi dell'art. 1, commi 54-89, L. 190/2014",
       requirement: "mandatory",

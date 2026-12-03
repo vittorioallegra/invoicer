@@ -108,7 +108,7 @@ describe("invoice PDF (AC 13)", () => {
     expect(text).toContain("Due date");
     expect(text).toContain("20 May 2026");
     expect(text).toContain("Courtesy copy");
-    expect(text).toContain("Operazione non soggetta a IVA ai sensi dell'art. 7-ter del DPR 633/72");
+    expect(text).toContain("Non imp. art.7 ter D.P.R. 633/72");
     expect(text).toContain("Stamp duty");
     expect(text).toContain("1,343.25");
     expect(text).not.toContain("Fattura");

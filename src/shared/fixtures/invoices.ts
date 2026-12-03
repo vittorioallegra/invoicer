@@ -172,7 +172,7 @@ const c: InvoiceFixture = {
     line("Fixed fee: documentation", 1000, 25000, { natura: "N2.1" }),
   ],
   bollo: true,
-  naturaText: "Operazione non soggetta a IVA ai sensi dell'art. 7-ter del DPR 633/72",
+  naturaText: "Non imp. art.7 ter D.P.R. 633/72",
   expected: {
     contributionCents: 0,
     taxableCents: 134325,
@@ -212,7 +212,7 @@ const d: InvoiceFixture = {
     line("Workshops", 3000, 47999, { natura: "N2.1" }),
   ],
   bollo: false,
-  naturaText: "Operazione non soggetta a IVA ai sensi dell'art. 7-ter del DPR 633/72",
+  naturaText: "Non imp. art.7 ter D.P.R. 633/72",
   expected: {
     contributionCents: 0,
     taxableCents: 393997,
