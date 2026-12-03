@@ -482,7 +482,9 @@ settle the open ones):
 - Send flow: "Finalize" → confirmation and checks (see Editor actions) → number reserved, final XML and PDF built
   and stored → passkey check (Face ID) → the Worker verifies it and sends the XML as a PEC
   attachment over SMTP (implicit TLS, port 465), stores the result (message id, file name) and
-  moves the invoice to `sent` once the PEC delivery receipt from the SdI mailbox arrives.
+  moves the invoice to `sent` once the PEC delivery receipt from the SdI mailbox arrives. The app polls the mailbox
+  right after a send (`POST /api/jobs/poll`, about 15 and 45 seconds later) so the receipts show
+  up in seconds instead of at the next ten-minute tick.
 - File name `IT<idcodice>_<progressive>.xml`, which we control; a new progressive for every
   attempt. The first transmission goes to `sdi01@pec.fatturapa.it`; afterwards to the SdI PEC
   address given in the SdI's first reply, stored in settings (rule to re-check in the spike).

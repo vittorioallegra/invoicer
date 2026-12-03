@@ -128,6 +128,8 @@ export const sendInvoice = (id: string, answer: unknown) =>
   send<{ messageId: string; fileName: string; to: string }>("POST", `/api/invoices/${id}/send`, {
     answer,
   });
+/** Polls the mailbox now (the receipts of a send arrive within a minute). */
+export const pollMailboxNow = () => send<{ ran: boolean }>("POST", "/api/jobs/poll", {});
 export const manualAuthorize = (id: string, answer: unknown) =>
   send<{ method: "passkey" | "totp" }>("POST", `/api/invoices/${id}/manual/authorize`, { answer });
 export const manualHandedOver = (id: string) =>
