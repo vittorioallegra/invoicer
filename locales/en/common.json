@@ -1003,7 +1003,8 @@
     },
     "received_invoice": {
       "title": "Invoice received",
-      "body": "New invoice from {{sender}} in the PEC mailbox ({{file}})."
+      "body": "New invoice from {{sender}} in the PEC mailbox ({{file}}).",
+      "bodyNoSender": "New invoice in the PEC mailbox ({{file}})."
     },
     "poll_failed": {
       "title": "Mailbox check failed",

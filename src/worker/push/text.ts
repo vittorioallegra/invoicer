@@ -1,10 +1,13 @@
 import { notifications as enNotifications } from "../../../locales/en/common.json";
 import { notifications as itNotifications } from "../../../locales/it/common.json";
-import { displayValues, fillTemplate } from "../../shared/notifications";
+import { bodyKey, displayValues, fillTemplate } from "../../shared/notifications";
 
 export type PushLanguage = "en" | "it";
 
-const TEXTS: Record<PushLanguage, Record<string, { title: string; body: string }>> = {
+const TEXTS: Record<
+  PushLanguage,
+  Record<string, { title: string; body: string; bodyNoSender?: string }>
+> = {
   en: enNotifications,
   it: itNotifications,
 };
@@ -29,5 +32,9 @@ export function pushText(language: PushLanguage, type: string, body: string | nu
     // Unreadable values: the placeholders are left empty.
   }
   if (!entry) return { title: "Invoicer", body: "" };
-  return { title: entry.title, body: fillTemplate(entry.body, displayValues(values, language)) };
+  const template = bodyKey(type, values) === "bodyNoSender" ? entry.bodyNoSender : entry.body;
+  return {
+    title: entry.title,
+    body: fillTemplate(template ?? entry.body, displayValues(values, language)),
+  };
 }

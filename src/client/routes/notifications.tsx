@@ -4,7 +4,7 @@ import { Bell, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveLocale } from "../../shared/format";
-import { displayValues, MAILBOX_NOTIFICATION_TYPES } from "../../shared/notifications";
+import { bodyKey, displayValues, MAILBOX_NOTIFICATION_TYPES } from "../../shared/notifications";
 import { Page } from "../components/page";
 import { SwipeRow } from "../components/swipe-row";
 import { Banner } from "../components/ui/banner";
@@ -53,7 +53,7 @@ function Item({
           {unread ? <span className="sr-only"> ({t("notificationsPage.unread")})</span> : null}
         </span>
         <span className="block text-sm text-muted-foreground">
-          {t(`notifications.${item.type}.body`, {
+          {t(`notifications.${item.type}.${bodyKey(item.type, item.params)}`, {
             ...displayValues(item.params, resolveLocale([i18n.language])),
             defaultValue: "",
           })}

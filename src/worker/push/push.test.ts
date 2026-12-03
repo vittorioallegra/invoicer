@@ -15,6 +15,7 @@ import {
 } from "../pec/test-support";
 import { PUSH_BATCH_SIZE, processPushNotifications, pushPayload } from "./deliver";
 import { pushDeps } from "./send";
+import { pushText } from "./text";
 
 const base64Url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
@@ -278,6 +279,13 @@ describe("AC 15 (push parts, mocked push service)", () => {
     });
     expect(english.title).toBe("Invoice rejected");
     expect(english.title).not.toBe(invoice.title);
+    // A received invoice notification stored before the sender was added has no sender.
+    expect(pushText("en", "received_invoice", '{"file":"a.xml"}').body).toBe(
+      "New invoice in the PEC mailbox (a.xml).",
+    );
+    expect(pushText("en", "received_invoice", '{"file":"a.xml","sender":"Acme"}').body).toBe(
+      "New invoice from Acme in the PEC mailbox (a.xml).",
+    );
     expect(
       pushPayload("en", {
         id: "n3",

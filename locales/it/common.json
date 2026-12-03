@@ -1003,7 +1003,8 @@
     },
     "received_invoice": {
       "title": "Fattura ricevuta",
-      "body": "Nuova fattura da {{sender}} nella casella PEC ({{file}})."
+      "body": "Nuova fattura da {{sender}} nella casella PEC ({{file}}).",
+      "bodyNoSender": "Nuova fattura nella casella PEC ({{file}})."
     },
     "poll_failed": {
       "title": "Controllo della casella non riuscito",

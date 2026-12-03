@@ -140,6 +140,13 @@ describe("notification list", () => {
     expect(text).toContain("billing@acme.test");
   });
 
+  it("words a received invoice notification without a sender (stored before it was added)", async () => {
+    list = [item("received_invoice", { params: { file: "old.xml" } })];
+    await renderAt("/notifications", "en");
+    await screen.findByText("New invoice in the PEC mailbox (old.xml).");
+    expect(document.body.textContent).not.toContain("{{");
+  });
+
   // Regression: dates in a notification were shown as stored (2026-06-09), unlike every other date.
   it.each([
     ["en", "9 Jun 2026"],

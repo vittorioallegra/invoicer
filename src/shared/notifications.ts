@@ -48,6 +48,17 @@ export function fillTemplate(template: string, values: Record<string, unknown>):
 }
 
 /**
+ * The locale key of a notification's body. A received invoice notification stored before the
+ * sender was added has no sender: it uses `bodyNoSender` instead of showing an empty name.
+ */
+export function bodyKey(type: string, values: Record<string, unknown>): "body" | "bodyNoSender" {
+  const sender = values.sender;
+  return type === "received_invoice" && !(typeof sender === "string" && sender.trim())
+    ? "bodyNoSender"
+    : "body";
+}
+
+/**
  * Interpolation values ready to show: a calendar date (`YYYY-MM-DD`, how the Worker stores the
  * dates in a notification) is written in the reader's language like every other date in the app.
  */
