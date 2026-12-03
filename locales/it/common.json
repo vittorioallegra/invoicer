@@ -935,7 +935,6 @@
     "confirmTotp": "Invia con codice",
     "useTotp": "Usa codice di autenticazione",
     "or": "oppure",
-    "usePasskey": "Usa la mia passkey",
     "totp": "Codice di autenticazione",
     "totpHint": "Il codice a 6 cifre della tua app di autenticazione.",
     "errors": {

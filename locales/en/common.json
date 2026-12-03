@@ -935,7 +935,6 @@
     "confirmTotp": "Send with code",
     "useTotp": "Use authenticator code",
     "or": "or",
-    "usePasskey": "Use my passkey",
     "totp": "Authenticator code",
     "totpHint": "The 6-digit code from your authenticator app.",
     "errors": {

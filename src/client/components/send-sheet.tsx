@@ -202,7 +202,7 @@ export function SendSheet({
       {!busy ? (
         <>
           {useTotp ? (
-            <Field label={t("send.totp")} hint={t("send.totpHint")} className="max-w-xs">
+            <Field label={t("send.totp")} hint={t("send.totpHint")}>
               {(c) => (
                 <Input
                   {...c}
@@ -215,16 +215,11 @@ export function SendSheet({
               )}
             </Field>
           ) : null}
-          <div className="flex flex-col gap-2">
+          <div className="mt-4 flex flex-col gap-2">
             {useTotp ? (
-              <>
-                <Button onClick={() => run.mutate()} disabled={!/^\d{6}$/.test(totp)}>
-                  {t(finalizing ? "finalize.confirmTotp" : "send.confirmTotp")}
-                </Button>
-                <Button variant="secondary" onClick={() => setUseTotp(false)}>
-                  {t("send.usePasskey")}
-                </Button>
-              </>
+              <Button onClick={() => run.mutate()} disabled={!/^\d{6}$/.test(totp)}>
+                {t(finalizing ? "finalize.confirmTotp" : "send.confirmTotp")}
+              </Button>
             ) : (
               <>
                 <Button onClick={() => run.mutate()}>
@@ -240,7 +235,7 @@ export function SendSheet({
                 </Button>
               </>
             )}
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button variant="ghost" className="mt-2" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
           </div>
