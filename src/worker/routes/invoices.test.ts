@@ -438,6 +438,18 @@ describe("invoice number on the invoice", () => {
     expect((await anon.json("/api/invoices/next-number")).status).toBe(401);
   });
 
+  it("proposes the next file progressive without taking it", async () => {
+    const progressive = async () =>
+      (await owner.json<{ progressive: number }>("/api/invoices/next-file-progressive")).body
+        .progressive;
+    await bindings.DB.prepare("DELETE FROM file_sequence").run();
+    expect(await progressive()).toBe(1);
+    expect(await progressive()).toBe(1);
+    await bindings.DB.prepare("INSERT INTO file_sequence (id, last_value) VALUES (1, 41)").run();
+    expect(await progressive()).toBe(42);
+    expect(await progressive()).toBe(42);
+  });
+
   it("numbers an invoice in its series: own progressive, printed with prefix and suffix", async () => {
     const created = await owner.json<{ series: { id: string } }>("/api/numbering-series", {
       body: { name: "Svizzera", prefix: "", suffix: "/CH" },

@@ -122,7 +122,7 @@ export async function renderPreviewPdf(
 /**
  * Builds the FatturaPA XML of an unsent invoice as saved, under the given identity, for download
  * only (nothing is stored). It is named like the file that would be sent (`IT<vat>_<progressive>.xml`,
- * with the progressive 00000: the real one is taken at send time), so it can be checked as is, e.g.
+ * with the progressive the next send would take), so it can be checked as is, e.g.
  * with the Agenzia delle Entrate's file checker.
  */
 export async function renderPreviewXml(
@@ -133,13 +133,14 @@ export async function renderPreviewXml(
     invoiceId,
     identity,
   );
+  const { progressive } = await api<{ progressive: number }>("/api/invoices/next-file-progressive");
   const { xml, fileName } = buildFatturaXml({
     issuer,
     client,
     invoice,
     number,
     issueDate,
-    fileProgressive: 0,
+    fileProgressive: progressive,
     linked,
   });
   return { bytes: new TextEncoder().encode(xml), fileName };

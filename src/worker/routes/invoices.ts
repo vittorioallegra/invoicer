@@ -162,6 +162,17 @@ invoices.get("/next-number", async (c) => {
 });
 
 /**
+ * The file progressive the next transmission will take (the global counter + 1), so the XML
+ * preview is named like the file that would be sent now. Read only: nothing is reserved.
+ */
+invoices.get("/next-file-progressive", async (c) => {
+  const row = await c.env.DB.prepare("SELECT last_value FROM file_sequence WHERE id = 1").first<{
+    last_value: number;
+  }>();
+  return c.json({ progressive: (row?.last_value ?? 0) + 1 });
+});
+
+/**
  * Import of a historic issued invoice the browser read from an XML/P7M file: the body is the
  * original file, the summary travels in a header. Stored `delivered` and read-only; its number
  * blocks reuse. Answers 200 with the outcome (`imported`, `duplicate` or `number_conflict`).
