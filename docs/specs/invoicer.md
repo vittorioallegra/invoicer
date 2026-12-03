@@ -436,8 +436,13 @@ settle the open ones):
   default. A client has an optional default series (empty = default series) that a new
   invoice for it starts in; the editor shows a series select next to the number only when more
   than one series exists, and the series is fixed once the number is reserved. The proposed
-  and requested number rules, the date order check and the release rule all apply per series
+  and requested number rules, the date order check and the automatic release (see below) all apply per series
   and year.
+- A number reserved for a send that never reached the PEC (state `sending`, no transmission with an
+  outcome) is not released by hand: the send flow gives it back after a definite refusal (only while
+  it is the highest of its year and series). Such an invoice is locked; its detail panel offers Send
+  (same number, same attempt), or it is deleted from its menu, its number staying unused. There is no
+  "Number reserved" list and no release button.
 - Sent, delivered and not_delivered invoices are read-only (only the payment status, recorded
   from the actions menu, changes).
 - Duplicate an existing invoice into a new unsent invoice: everything on it is editable, the document type included (the type is locked only from finalisation on, and on a rejected invoice).

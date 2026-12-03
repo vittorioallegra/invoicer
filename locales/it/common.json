@@ -673,13 +673,7 @@
       "resendBy": "Reinvia entro il {{date}}"
     },
     "reserved": {
-      "title": "Numero riservato, non inviata",
-      "intro": "Queste fatture hanno già un numero ma non sono state inviate. Inviale, oppure rilascia il numero finché è il più alto dell'anno.",
-      "release": "Rilascia il numero",
-      "mustSend": "Il suo numero non è più il più alto dell'anno, quindi questa fattura va inviata.",
-      "releaseFailed": "Non è stato possibile rilasciare il numero.",
-      "info": "Per questa fattura è riservato un numero ma non è ancora stata inviata.",
-      "releaseConfirm": "Rilascia il numero"
+      "info": "Per questa fattura è riservato un numero ma non è stata inviata. Inviala con questo numero, oppure eliminala: il numero resta inutilizzato."
     },
     "rejected": {
       "deadline": "Correggi e reinvia entro il {{date}}. Dopo la fattura va riemessa con un nuovo numero.",
@@ -916,14 +910,14 @@
   "finalize": {
     "title": "Finalizza la fattura",
     "reviewPec": "Prima la fattura viene controllata: cliente completo, aliquota IVA o esenzione su ogni riga, totali, regole sul numero, il file della fattura rispetto allo schema XSD ufficiale e la tua configurazione per l'invio. Se è valida viene numerata, finalizzata e inviata allo SdI tramite la tua PEC, e non si potrà più modificare. Se qualcosa non va, vedi cosa correggere e non succede altro.",
-    "reviewManual": "Prima la fattura viene controllata: cliente completo, aliquota IVA o esenzione su ogni riga, totali, regole sul numero e il file della fattura rispetto allo schema XSD ufficiale. Se è valida viene numerata e finalizzata, e l'XML viene salvato così lo carichi sul portale AdE: l'app non invia nulla, perché la PEC non è pronta. Se qualcosa non va, vedi cosa correggere e non succede altro.",
+    "reviewManual": "Prima la fattura viene controllata: cliente completo, aliquota IVA o esenzione su ogni riga, totali, regole sul numero e il file della fattura rispetto allo schema XSD ufficiale. Se è valida viene numerata e finalizzata, e l'XML viene salvato così lo carichi sul sito dell'Agenzia delle Entrate: l'app non lo invia, perché la PEC non è pronta. Se qualcosa non va, vedi cosa correggere e non succede altro.",
     "confirm": "Finalizza e invia con passkey",
     "confirmTotp": "Finalizza e invia con codice",
     "confirmManual": "Finalizza",
     "confirmNote": "Il server verifica la tua passkey (o il codice) per questo esatto file di fattura prima di inviare qualsiasi cosa.",
-    "manualNote": "Poi scarica l'XML dalla pagina della fattura, caricalo sul portale AdE e conferma lì.",
+    "manualNote": "Poi scarica l'XML dalla pagina della fattura, caricalo sul sito dell'Agenzia delle Entrate e conferma qui.",
     "problems": "La fattura non può ancora essere finalizzata. Correggi questi punti; nulla è stato numerato o inviato:",
-    "manualInstead": "Finalizza prepara la fattura per il portale AdE invece di inviarla via PEC."
+    "manualInstead": "Finalizza prepara la fattura da caricare sul sito dell'Agenzia delle Entrate, invece di inviarla via PEC."
   },
   "send": {
     "title": "Invia fattura",
@@ -972,15 +966,15 @@
     "retryAt": "Se non compare nulla, potrai reinviare dopo {{when}}.",
     "awaitingPoll": "Il tempo di attesa è passato. La casella viene controllata ancora entro circa 10 minuti; se il messaggio non c'è, potrai poi reinviare.",
     "resendNew": "Reinvia con un nuovo nome file",
-    "manualHandedOver": "L'ho caricata sul portale AdE",
-    "manualHint": "Canale manuale: scarica l'XML (e il PDF), caricalo sul portale dell'Agenzia delle Entrate e poi dillo all'app. Non viene inviata nessuna PEC.",
+    "manualHandedOver": "L'ho inviata all'Agenzia delle Entrate",
+    "manualHint": "Scarica l'XML (e il PDF), caricalo sul sito dell'Agenzia delle Entrate e poi conferma qui. L'app non invia nessuna PEC.",
     "waitingSdi": "Consegnata alla casella del SdI. In attesa dell'esito (consegnata, non consegnata o scartata).",
-    "manualWaiting": "Caricata a mano sul portale AdE. Imposta l'esito mostrato lì.",
+    "manualWaiting": "Inviata all'Agenzia delle Entrate. Quando il sito mostra l'esito, registralo qui.",
     "markDelivered": "Consegnata",
     "markNotDelivered": "Non consegnata",
     "markRejected": "Scartata",
     "errorCode": "Codice errore (facoltativo)",
-    "errorText": "Testo dell'errore dal portale",
+    "errorText": "Testo dell'errore mostrato dal sito",
     "saveRejected": "Salva lo scarto",
     "fixAndResend": "Il SdI ha scartato questa fattura. Correggi i punti indicati accanto ai campi, poi usa Correggi e reinvia: stesso numero e data, nuovo nome file."
   },

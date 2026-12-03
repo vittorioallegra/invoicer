@@ -471,10 +471,8 @@ export interface InvoiceRecord {
   data: InvoiceData;
   /** The editor form as typed at the last save (raw text); null when never saved from the editor. */
   editorForm: unknown;
-  /** Number reserved but nothing handed to the PEC yet: it can be sent or released. */
+  /** Number reserved but nothing handed to the PEC yet: the invoice can still be deleted. */
   numberReserved: boolean;
-  /** The reserved number is the highest of its year, so it can be released. */
-  releasable: boolean;
   rejection: RejectionInfo | null;
   /** A reissue draft already exists for this rejected_expired invoice. */
   reissuedById: string | null;
@@ -496,7 +494,6 @@ export type InvoiceSummary = Pick<
   | "currency"
   | "totalCents"
   | "numberReserved"
-  | "releasable"
   | "linkedInvoiceId"
 > & {
   rejectionDeadline: number | null;
@@ -519,7 +516,7 @@ export type InvoiceSummary = Pick<
   ritenutaCents: number | null;
 };
 
-export const INVOICE_LIST_SCOPES = ["to_issue", "issued", "reserved"] as const;
+export const INVOICE_LIST_SCOPES = ["to_issue", "issued"] as const;
 export type InvoiceListScope = (typeof INVOICE_LIST_SCOPES)[number];
 
 export interface IssuingProblem {

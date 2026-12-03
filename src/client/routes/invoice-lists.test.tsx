@@ -37,7 +37,6 @@ const summary = (over: Partial<InvoiceSummary>): InvoiceSummary => ({
   currency: "EUR",
   totalCents: 12200,
   numberReserved: false,
-  releasable: false,
   linkedInvoiceId: null,
   rejectionDeadline: null,
   vatCents: null,
@@ -49,7 +48,6 @@ const summary = (over: Partial<InvoiceSummary>): InvoiceSummary => ({
 type Lists = {
   to_issue?: InvoiceSummary[];
   issued?: InvoiceSummary[];
-  reserved?: InvoiceSummary[];
   all?: InvoiceSummary[];
   years?: number[];
   recap?: InvoiceRecap;
@@ -374,38 +372,5 @@ describe("invoice lists", () => {
     expect(within(card("To send")).getByText("€ 50.00")).toBeTruthy();
     expect(within(card("To send")).getByText("2 invoices")).toBeTruthy();
     expect(within(recap).queryByText("Invoices")).toBeNull();
-  });
-
-  it("flags a number reserved but not sent and releases the highest one", async () => {
-    serve({
-      reserved: [
-        summary({
-          id: "r1",
-          state: "sending",
-          number: "9",
-          numberReserved: true,
-          releasable: true,
-        }),
-        summary({
-          id: "r2",
-          state: "sending",
-          number: "4",
-          numberReserved: true,
-          releasable: false,
-        }),
-      ],
-      issued: [summary({ id: "r1", state: "sending", number: "9" })],
-    });
-    await renderAt("/");
-    const section = await screen.findByRole("region", { name: "Number reserved, not sent" });
-    expect(within(section).getAllByRole("button", { name: "Release number" })).toHaveLength(1);
-    expect(within(section).getByText(/must be sent/)).toBeTruthy();
-    fireEvent.click(within(section).getByRole("button", { name: "Release number" }));
-    await waitFor(() =>
-      expect(mocks.api).toHaveBeenCalledWith(
-        "/api/invoices/r1/release-number",
-        expect.objectContaining({ method: "POST" }),
-      ),
-    );
   });
 });

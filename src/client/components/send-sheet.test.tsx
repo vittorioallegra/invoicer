@@ -54,12 +54,12 @@ describe("SendSheet review text", () => {
 });
 
 describe("SendSheet as the Finalize dialog", () => {
-  it("explains the checks and, on the manual channel, that nothing is sent by the app", async () => {
+  it("explains the checks and, on the manual channel, that the app does not send it", async () => {
     await show("", "manual", { preflight: async () => ({ ok: false, problems: [] }) });
     expect(screen.getByText("Finalize invoice")).toBeTruthy();
     const text = screen.getByText(/The invoice is checked first/).textContent ?? "";
-    expect(text).toContain("AdE portal");
-    expect(text).toContain("nothing is sent by the app");
+    expect(text).toContain("Agenzia delle Entrate website");
+    expect(text).toContain("the app does not send it");
     expect(screen.getByRole("button", { name: "Finalize" })).toBeTruthy();
   });
 

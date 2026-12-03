@@ -223,7 +223,7 @@ describe("invoices API", () => {
     });
   });
 
-  it("deletes a draft but never a numbered invoice", async () => {
+  it("deletes a draft but never an invoice that was sent", async () => {
     const draft = await create();
     expect((await owner.request(`/api/invoices/${draft.id}`, { method: "DELETE" })).status).toBe(
       204,
@@ -232,7 +232,7 @@ describe("invoices API", () => {
 
     const numbered = await create();
     await env.DB.prepare(
-      "UPDATE invoices SET state = 'sending', state_rank = 2, year = 2050, number_int = 1, number_raw = '1' WHERE id = ?",
+      "UPDATE invoices SET state = 'sent', state_rank = 3, year = 2050, number_int = 1, number_raw = '1' WHERE id = ?",
     )
       .bind(numbered.id)
       .run();
@@ -359,7 +359,6 @@ describe("reserving a number through the API", () => {
     expect(reserved.body.invoice).toMatchObject({
       state: "sending",
       numberReserved: true,
-      releasable: true,
     });
     expect(reserved.body.reservation.transmission.fileName).toMatch(/^IT12345678903_\d{5}\.xml$/);
 
@@ -372,16 +371,26 @@ describe("reserving a number through the API", () => {
       reused: true,
     });
 
-    // Home lists it as "number reserved, not sent"; releasing it puts it back to draft.
-    const reservedList = await owner.json<{ invoices: { id: string; releasable: boolean }[] }>(
-      "/api/invoices?scope=reserved",
-    );
-    expect(reservedList.body.invoices.map((i) => i.id)).toContain(ready.id);
-    expect(reservedList.body.invoices.find((i) => i.id === ready.id)?.releasable).toBe(true);
+    // Releasing it (the send flow does this after a definite refusal) puts it back to draft.
     const released = await owner.json<Invoice>(`/api/invoices/${ready.id}/release-number`, {
       body: {},
     });
     expect(released.body.invoice).toMatchObject({ state: "draft", number: null });
+
+    // A reserved number that never reached the PEC does not block deleting the invoice: its
+    // transmission goes with it and the number stays unused.
+    const gone = await create();
+    await owner.json(`/api/invoices/${gone.id}/reserve-number`, { body: {} });
+    expect((await owner.request(`/api/invoices/${gone.id}`, { method: "DELETE" })).status).toBe(
+      204,
+    );
+    expect((await owner.json(`/api/invoices/${gone.id}`)).status).toBe(404);
+    const left = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM transmissions WHERE invoice_id = ?",
+    )
+      .bind(gone.id)
+      .first<{ n: number }>();
+    expect(left?.n).toBe(0);
 
     // The PEC setup gates the PEC send, not the numbering: without a passing test the invoice
     // can still be finalised for the manual AdE channel.

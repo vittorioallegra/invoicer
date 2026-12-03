@@ -182,14 +182,6 @@ export async function loadInvoice(
     .bind(id)
     .first<{ id: string }>();
   const reserved = (await reservedIds(db)).has(id);
-  let releasable = false;
-  if (reserved && row.year !== null && row.number_int !== null) {
-    const higher = await db
-      .prepare("SELECT 1 AS hit FROM invoices WHERE year = ? AND series_id = ? AND number_int > ?")
-      .bind(row.year, row.series_id, row.number_int)
-      .first();
-    releasable = !higher;
-  }
   const data = invoiceDataSchema.safeParse(row.data ? JSON.parse(row.data) : null);
   return {
     id: row.id,
@@ -225,7 +217,6 @@ export async function loadInvoice(
     data: data.success ? data.data : EMPTY_INVOICE_DATA,
     editorForm: parseEditorForm(row.editor_form),
     numberReserved: reserved,
-    releasable,
     rejection: row.state === "rejected" || row.state === "rejected_expired" ? rejection : null,
     reissuedById: reissue?.id ?? null,
   };
@@ -234,7 +225,6 @@ export async function loadInvoice(
 const SCOPE_STATES: Record<InvoiceListScope, string> = {
   to_issue: "('draft', 'planned')",
   issued: "('sending', 'sent', 'delivered', 'not_delivered', 'rejected', 'rejected_expired')",
-  reserved: "('sending')",
 };
 
 export async function listInvoices(
@@ -253,13 +243,12 @@ export async function listInvoices(
     .all<InvoiceRow>();
   // VAT and ritenuta from the lines, so a row reads the same here as in the Invoices list.
   const taxes = await loadTaxes(db, results, where, [1]);
-  return summarize(db, results, scope === "reserved", now, taxes);
+  return summarize(db, results, now, taxes);
 }
 
 async function summarize(
   db: D1Database,
   results: InvoiceRow[],
-  reservedOnly: boolean,
   now: Date,
   taxes: Map<string, InvoiceTaxes> = new Map(),
 ): Promise<InvoiceSummary[]> {
@@ -269,17 +258,7 @@ async function summarize(
     results.filter((row) => row.state === "rejected").map((row) => row.id),
   );
   const today = romeDateTime(now).date;
-  const shown = results.filter((row) => !reservedOnly || reserved.has(row.id));
-  // A reserved number can be released only while it is the highest of its series and year.
-  const releasable = new Set<string>();
-  for (const row of shown) {
-    if (!reserved.has(row.id) || row.year === null || row.number_int === null) continue;
-    const higher = await db
-      .prepare("SELECT 1 AS hit FROM invoices WHERE year = ? AND series_id = ? AND number_int > ?")
-      .bind(row.year, row.series_id, row.number_int)
-      .first();
-    if (!higher) releasable.add(row.id);
-  }
+  const shown = results;
   // An unsent invoice shows the number it will be printed with: the one asked for, else the one
   // the editor proposes (the next free one of its series, in the year of its issue date).
   const unsent = (row: InvoiceRow) => row.number_raw === null && row.source === "app";
@@ -332,7 +311,6 @@ async function summarize(
       currency: row.currency,
       totalCents: row.total_cents,
       numberReserved: reserved.has(row.id),
-      releasable: releasable.has(row.id),
       linkedInvoiceId: row.linked_invoice_id,
       rejectionDeadline: rejections.get(row.id)?.deadline ?? null,
       vatCents: taxes.get(row.id)?.vatCents ?? null,
@@ -411,7 +389,7 @@ export async function listFilteredInvoices(
   );
   const taxes = await loadTaxes(db, results, where.join(" AND "), binds);
   return {
-    invoices: await summarize(db, results, false, now, taxes),
+    invoices: await summarize(db, results, now, taxes),
     recap: recapOf(results, taxes),
     years,
   };
@@ -964,18 +942,33 @@ async function updateImported(
  * Deletes an invoice that never got a number; a numbered one is kept for good. Its notifications
  * go with it.
  */
+/**
+ * Deletes an invoice that never left: an unnumbered draft or planned one, or one whose number is
+ * reserved for a send that never reached the PEC (its number stays a gap). One guarded batch: the
+ * dependent rows go first, each only while the invoice is still deletable.
+ */
 export async function deleteInvoice(db: D1Database, id: string): Promise<void> {
-  const deletable = "id = ?1 AND state IN ('draft', 'planned') AND number_int IS NULL";
-  const [, result] = await db.batch([
-    db
-      .prepare(
-        `DELETE FROM notifications
-         WHERE invoice_id = ?1 AND EXISTS (SELECT 1 FROM invoices WHERE ${deletable})`,
-      )
-      .bind(id),
+  const deletable = `id = ?1 AND source = 'app' AND (
+    (state IN ('draft', 'planned') AND number_int IS NULL)
+    OR (state = 'sending' AND number_int IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM transmissions t
+                         WHERE t.invoice_id = invoices.id AND t.send_outcome <> 'none')))`;
+  const guard = `EXISTS (SELECT 1 FROM invoices WHERE ${deletable})`;
+  const dependents = [
+    `DELETE FROM events WHERE (invoice_id = ?1 OR transmission_id IN
+       (SELECT id FROM transmissions WHERE invoice_id = ?1)) AND ${guard}`,
+    `DELETE FROM outbox WHERE invoice_id = ?1 AND ${guard}`,
+    `DELETE FROM email_log WHERE invoice_id = ?1 AND ${guard}`,
+    `DELETE FROM send_challenges WHERE invoice_id = ?1 AND ${guard}`,
+    `DELETE FROM notifications WHERE invoice_id = ?1 AND ${guard}`,
+    `DELETE FROM files WHERE invoice_id = ?1 AND ${guard}`,
+    `DELETE FROM transmissions WHERE invoice_id = ?1 AND ${guard}`,
+  ];
+  const results = await db.batch([
+    ...dependents.map((sql) => db.prepare(sql).bind(id)),
     db.prepare(`DELETE FROM invoices WHERE ${deletable}`).bind(id),
   ]);
-  if (result && result.meta.changes > 0) return;
+  if ((results[results.length - 1]?.meta.changes ?? 0) > 0) return;
   const exists = await db.prepare("SELECT 1 AS hit FROM invoices WHERE id = ?").bind(id).first();
   throw exists ? makeError("conflict", "numbered_invoice_undeletable") : makeError("not_found");
 }

@@ -104,7 +104,6 @@ import {
   invoicesQuery,
   nextNumberQuery,
   reissueInvoice,
-  releaseNumber,
   updateInvoice,
 } from "../lib/invoices-api";
 import { useOnline } from "../lib/online";
@@ -308,6 +307,8 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
   const readOnly = locked || !editing;
   // Not finalised yet: no number, freely editable and deletable.
   const unsent = record?.state === "draft" || record?.state === "planned";
+  // Never handed to the PEC: unsent, or numbered for a send that did not go out (still deletable).
+  const deletable = unsent || record?.numberReserved === true;
   // A rejected invoice (also once its term expired) was never issued, so there is nothing to pay; credit notes neither.
   const payable =
     record !== null &&
@@ -514,16 +515,6 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
       OPEN_IN_EDIT.add(invoice.id);
       void navigate({ to: "/invoices/$invoiceId", params: { invoiceId: invoice.id } });
     },
-  });
-
-  const release = useMutation({
-    mutationFn: (id: string) => releaseNumber(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      await queryClient.invalidateQueries({ queryKey: ["invoice"] });
-      void navigate({ to: "/" });
-    },
-    onError: () => toast.error(t("invoice.reserved.releaseFailed")),
   });
 
   // Finalize: the checks run first (nothing is saved, numbered or sent when one fails), then what
@@ -801,7 +792,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
       });
     });
   }
-  if (record && unsent) {
+  if (record && deletable) {
     menuItems.push({
       key: "delete",
       label: <span className="text-danger">{t("invoice.actions.delete")}</span>,
@@ -893,23 +884,8 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
           </Banner>
         ) : null}
         {record?.numberReserved ? (
-          <Banner
-            tone="warning"
-            action={
-              record.releasable ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={!online || release.isPending}
-                  onClick={() => release.mutate(record.id)}
-                >
-                  {t("invoice.reserved.release")}
-                </Button>
-              ) : null
-            }
-          >
+          <Banner tone="warning">
             <p>{t("invoice.reserved.info")}</p>
-            {record.releasable ? null : <p>{t("invoice.reserved.mustSend")}</p>}
           </Banner>
         ) : null}
         {record?.state === "rejected" && record.rejection ? (
@@ -1686,7 +1662,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
             onOpenChange={setPaymentOpen}
           />
         ) : null}
-        {record && unsent ? (
+        {record && deletable ? (
           <Sheet
             open={confirmDelete}
             onOpenChange={setConfirmDelete}

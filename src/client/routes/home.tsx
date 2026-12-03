@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChecklistItemId, OnboardingStatus } from "../../shared/onboarding";
 import { DashboardStrip } from "../components/dashboard-strip";
-import { InvoiceList, ReservedList } from "../components/invoice-list";
+import { InvoiceList } from "../components/invoice-list";
 import { Page } from "../components/page";
 import { Banner } from "../components/ui/banner";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -139,7 +139,6 @@ export function HomePage() {
       {status && !status.complete ? <Checklist status={status} /> : null}
       {status ? <SendBlocked status={status} /> : null}
       {noInvoices ? null : <DashboardStrip />}
-      <ReservedList />
       {noInvoices ? (
         <EmptyState
           icon={FileText}

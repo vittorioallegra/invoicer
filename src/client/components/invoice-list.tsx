@@ -1,17 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { romeDateTime } from "../../shared/cron";
 import { formatDate, formatMoney, type UiLocale } from "../../shared/format";
 import type { InvoiceListScope, InvoiceSummary } from "../../shared/invoice";
-import { invoicesQuery, releaseNumber } from "../lib/invoices-api";
-import { useOnline } from "../lib/online";
+import { invoicesQuery } from "../lib/invoices-api";
 import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
 import { ListSkeleton } from "./ui/skeleton";
 import { CreditNoteBadge, ImportedBadge, StatusBadge } from "./ui/status-badge";
-import { toast } from "./ui/toast";
 
 function useLocale(): UiLocale {
   const { i18n } = useTranslation();
@@ -132,54 +130,5 @@ export function InvoiceRows({ invoices }: { invoices: InvoiceSummary[] }) {
         <Row key={invoice.id} invoice={invoice} />
       ))}
     </ul>
-  );
-}
-
-/** "Number reserved, not sent": numbered invoices waiting for the send flow, releasable if highest. */
-export function ReservedList() {
-  const { t } = useTranslation();
-  const online = useOnline();
-  const queryClient = useQueryClient();
-  const query = useQuery(invoicesQuery("reserved"));
-  const release = useMutation({
-    mutationFn: (id: string) => releaseNumber(id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      await queryClient.invalidateQueries({ queryKey: ["invoice"] });
-    },
-    onError: () => toast.error(t("invoice.reserved.releaseFailed")),
-  });
-  const invoices = query.data?.invoices ?? [];
-  if (invoices.length === 0) return null;
-  return (
-    <section aria-labelledby="reserved-title" className="flex flex-col gap-2">
-      <h2 id="reserved-title" className="text-base font-semibold">
-        {t("invoice.reserved.title")}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t("invoice.reserved.intro")}</p>
-      <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
-        {invoices.map((invoice) => (
-          <Row
-            key={invoice.id}
-            invoice={invoice}
-            extra={
-              invoice.releasable ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="w-fit"
-                  disabled={!online || release.isPending}
-                  onClick={() => release.mutate(invoice.id)}
-                >
-                  {t("invoice.reserved.release")}
-                </Button>
-              ) : (
-                <p className="text-sm text-muted-foreground">{t("invoice.reserved.mustSend")}</p>
-              )
-            }
-          />
-        ))}
-      </ul>
-    </section>
   );
 }

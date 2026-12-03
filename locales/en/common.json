@@ -673,13 +673,7 @@
       "resendBy": "Resend by {{date}}"
     },
     "reserved": {
-      "title": "Number reserved, not sent",
-      "intro": "These invoices already hold a number but were not sent. Send them, or release the number while it is still the highest of its year.",
-      "release": "Release number",
-      "mustSend": "Its number is not the highest of the year anymore, so this invoice must be sent.",
-      "releaseFailed": "The number could not be released.",
-      "info": "A number is reserved for this invoice but it was not sent yet.",
-      "releaseConfirm": "Release number"
+      "info": "A number is reserved for this invoice but it was not sent. Send it with this number, or delete it: the number then stays unused."
     },
     "rejected": {
       "deadline": "Fix and resend by {{date}}. After that the invoice has to be reissued with a new number.",
@@ -916,14 +910,14 @@
   "finalize": {
     "title": "Finalize invoice",
     "reviewPec": "The invoice is checked first: complete client, a VAT rate or exemption on every line, totals, number rules, the invoice file against the official XSD schema and your setup for sending. If it is valid, it is numbered, finalised and sent to the SdI through your PEC, and it can no longer be edited. If something is wrong, you see what to fix and nothing else happens.",
-    "reviewManual": "The invoice is checked first: complete client, a VAT rate or exemption on every line, totals, number rules and the invoice file against the official XSD schema. If it is valid, it is numbered and finalised, and the XML is stored for you to upload on the AdE portal: nothing is sent by the app, because the PEC is not ready. If something is wrong, you see what to fix and nothing else happens.",
+    "reviewManual": "The invoice is checked first: complete client, a VAT rate or exemption on every line, totals, number rules and the invoice file against the official XSD schema. If it is valid, it is numbered and finalised, and the XML is stored for you to upload on the Agenzia delle Entrate website: the app does not send it, because the PEC is not ready. If something is wrong, you see what to fix and nothing else happens.",
     "confirm": "Finalize and send with passkey",
     "confirmTotp": "Finalize and send with code",
     "confirmManual": "Finalize",
     "confirmNote": "Your passkey (or code) is checked by the server for this exact invoice file before anything is sent.",
-    "manualNote": "After this, download the XML from the invoice page, upload it on the AdE portal and confirm there.",
+    "manualNote": "After this, download the XML from the invoice page, upload it on the Agenzia delle Entrate website and confirm here.",
     "problems": "The invoice cannot be finalised yet. Fix these points; nothing was numbered or sent:",
-    "manualInstead": "Finalize will prepare the invoice for the AdE portal instead of sending it by PEC."
+    "manualInstead": "Finalize prepares the invoice to upload on the Agenzia delle Entrate website, instead of sending it by PEC."
   },
   "send": {
     "title": "Send invoice",
@@ -972,15 +966,15 @@
     "retryAt": "If nothing shows up, you can resend after {{when}}.",
     "awaitingPoll": "The waiting time is over. The mailbox is checked once more within about 10 minutes; if the message is still not there, you can then resend.",
     "resendNew": "Resend with a new file name",
-    "manualHandedOver": "I uploaded it on the AdE portal",
-    "manualHint": "Manual channel: download the XML (and PDF), upload it on the Agenzia delle Entrate portal, then tell the app. No PEC is sent.",
+    "manualHandedOver": "I sent it to the Agenzia delle Entrate",
+    "manualHint": "Download the XML (and PDF), upload it on the Agenzia delle Entrate website, then confirm here. The app sends no PEC.",
     "waitingSdi": "Delivered to the SdI mailbox. Waiting for the SdI outcome (delivered, not delivered or rejected).",
-    "manualWaiting": "Uploaded to the AdE portal by hand. Set the outcome shown there.",
+    "manualWaiting": "Sent to the Agenzia delle Entrate. When the website shows the outcome, record it here.",
     "markDelivered": "Delivered",
     "markNotDelivered": "Not delivered",
     "markRejected": "Rejected",
     "errorCode": "Error code (optional)",
-    "errorText": "Error text from the portal",
+    "errorText": "Error text shown by the website",
     "saveRejected": "Save rejection",
     "fixAndResend": "The SdI rejected this invoice. Fix the points shown next to the fields, then use Fix & resend: same number and date, new file name."
   },

@@ -167,7 +167,6 @@ function record(over: Partial<InvoiceRecord> = {}): InvoiceRecord {
     data: EMPTY_INVOICE_DATA,
     editorForm: null,
     numberReserved: false,
-    releasable: false,
     rejection: null,
     reissuedById: null,
     ...over,
@@ -819,8 +818,8 @@ describe("Invoice editor", () => {
     await loaded();
     expect(screen.getByText(/instead of sending it by PEC/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
-    expect((await screen.findByText(/nothing is sent by the app/)).textContent).toContain(
-      "AdE portal",
+    expect((await screen.findByText(/the app does not send it/)).textContent).toContain(
+      "Agenzia delle Entrate website",
     );
     fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
     await waitFor(() => expect(mocks.runSend).toHaveBeenCalled());
@@ -1039,6 +1038,22 @@ describe("Invoice editor", () => {
     expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Duplicate" })).toBeTruthy();
+  });
+
+  it("lets a reserved but never sent invoice be deleted, with no manual release", async () => {
+    serve({
+      invoice: record({ state: "sending", number: "9", year: 2026, numberReserved: true }),
+    });
+    await renderEditor("/invoices/i1");
+    await screen.findByRole("button", { name: "More actions" });
+    expect(screen.getByText(/A number is reserved for this invoice/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Release number" })).toBeNull();
+    // It is locked (no Edit); the detail panel offers Send for it.
+    expect(screen.queryByRole("button", { name: "Finalize" })).toBeNull();
+    openActions();
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
+    action("Delete");
+    expect(await screen.findByRole("dialog", { name: "Delete the invoice?" })).toBeTruthy();
   });
 
   it("keeps Save disabled until the form differs from what was loaded or last saved", async () => {

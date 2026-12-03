@@ -74,7 +74,6 @@ const settings = {
 const EMPTY_LISTS = {
   "/api/invoices?scope=to_issue": { invoices: [] },
   "/api/invoices?scope=issued": { invoices: [] },
-  "/api/invoices?scope=reserved": { invoices: [] },
 };
 
 function respond(overrides: Record<string, unknown>) {
