@@ -440,10 +440,10 @@ describe("Invoice editor", () => {
     expect(within(totals).getByText("Withholding tax 20% on € 1,248.00")).toBeTruthy();
     // The contribution row names its percentage and the active mode, in both modes.
     expect(within(totals).getByText("Contribution INPS rivalsa 4% (added on top)")).toBeTruthy();
-    expect(within(totals).queryByText("Taxable without contribution")).toBeNull();
+    expect(within(totals).queryByText("Taxable amount")).toBeNull();
     type("Applies", "included");
     // Typed 1,200.00 with the contribution inside: base 1,153.85 + 46.15 = 1,200.00.
-    expect(within(totals).getByText("Taxable without contribution")).toBeTruthy();
+    expect(within(totals).getByText("Taxable amount")).toBeTruthy();
     expect(within(totals).getByText("€ 1,153.85")).toBeTruthy();
     expect(within(totals).getByText("Contribution INPS rivalsa 4%")).toBeTruthy();
     expect(within(totals).getByText("€ 46.15")).toBeTruthy();

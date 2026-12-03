@@ -616,7 +616,7 @@
       "taxableNatura": "Taxable, no VAT ({{code}})",
       "contribution": "Contribution {{label}} {{rate}}%",
       "rivalsa": "INPS rivalsa",
-      "taxableWithout": "Taxable without contribution",
+      "taxableWithout": "Taxable amount",
       "taxableTotal": "Taxable total",
       "addedOnTop": "added on top",
       "ritenutaCalc": "Withholding tax {{rate}}% on {{subject}}",

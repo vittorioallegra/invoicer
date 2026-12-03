@@ -616,7 +616,7 @@
       "taxableNatura": "Imponibile, senza IVA ({{code}})",
       "contribution": "Contributo {{label}} {{rate}}%",
       "rivalsa": "rivalsa INPS",
-      "taxableWithout": "Imponibile senza contributo",
+      "taxableWithout": "Imponibile",
       "taxableTotal": "Totale imponibile",
       "addedOnTop": "aggiunto sopra",
       "ritenutaCalc": "Ritenuta d'acconto {{rate}}% su {{subject}}",

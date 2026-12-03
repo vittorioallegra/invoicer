@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { romeDateTime } from "../../shared/cron";
 import { formatDate, formatMoney, type UiLocale } from "../../shared/format";
 import type { InvoiceListScope, InvoiceSummary } from "../../shared/invoice";
 import { invoicesQuery, releaseNumber } from "../lib/invoices-api";
@@ -37,6 +38,11 @@ function Row({ invoice, extra }: { invoice: InvoiceSummary; extra?: ReactNode })
     invoice.state !== "rejected" &&
     invoice.state !== "rejected_expired" &&
     !credit;
+  // Still to send although its date has passed: yellow, like an overdue invoice.
+  const lateToSend =
+    (invoice.state === "draft" || invoice.state === "planned") &&
+    invoice.invoiceDate !== null &&
+    invoice.invoiceDate < romeDateTime(new Date()).date;
   // A credit note is shown negative.
   const money = (cents: number) => formatMoney(credit ? -cents : cents, locale, invoice.currency);
   return (
@@ -63,7 +69,7 @@ function Row({ invoice, extra }: { invoice: InvoiceSummary; extra?: ReactNode })
           <span className="mt-1 flex flex-wrap gap-1">
             {invoice.source === "imported" ? <ImportedBadge /> : null}
             {credit ? <CreditNoteBadge /> : null}
-            <StatusBadge status={invoice.state} />
+            <StatusBadge status={invoice.state} late={lateToSend} />
             {payable ? <StatusBadge status={invoice.paymentFlag} /> : null}
           </span>
         </span>

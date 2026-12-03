@@ -41,6 +41,9 @@ export const STATUS_MAP: Record<InvoiceState | PaymentState, StatusEntry> = {
   overdue: { label: "overdue", tone: "warning", icon: TriangleAlert },
 };
 
+/** "To send" with an invoice date already past: the look of an overdue invoice. */
+export const LATE_TO_SEND = { tone: "warning", icon: TriangleAlert } as const;
+
 export const TONE_CLASSES: Record<Tone, string> = {
   neutral: "bg-muted text-muted-foreground border-border",
   info: "bg-info-soft text-info border-info/30",

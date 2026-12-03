@@ -135,6 +135,26 @@ describe("invoice lists", () => {
     expect(screen.queryByText("No invoices yet")).toBeNull();
   });
 
+  it("shows To send in yellow, like an overdue invoice, once the invoice date has passed", async () => {
+    serve({
+      to_issue: [
+        summary({ id: "past", clientName: "Past Srl", invoiceDate: "2020-01-01" }),
+        summary({ id: "future", clientName: "Future Srl", invoiceDate: "2099-01-01" }),
+        summary({ id: "none", clientName: "Undated Srl", invoiceDate: null }),
+      ],
+    });
+    await renderAt("/");
+    const section = await screen.findByRole("region", { name: "To send" });
+    await within(section).findByText("Past Srl");
+    const badgeOf = (client: string) =>
+      (within(section).getByText(client).closest("li") as HTMLElement).querySelector(
+        "span.rounded-full",
+      ) as HTMLElement;
+    expect(badgeOf("Past Srl").className).toContain("bg-warning-soft");
+    expect(badgeOf("Future Srl").className).toContain("bg-muted");
+    expect(badgeOf("Undated Srl").className).toContain("bg-muted");
+  });
+
   it("calls the nav item Invoices and lists every invoice with its status and payment status", async () => {
     serve({
       all: [
