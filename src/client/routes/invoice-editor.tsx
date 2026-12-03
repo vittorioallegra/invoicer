@@ -118,7 +118,7 @@ import {
   taxQuery,
 } from "../lib/settings-api";
 import { useDirty } from "../lib/use-dirty";
-import { renderPreviewPdf } from "../pdf/generate";
+import { renderPreviewPdf, renderPreviewXml } from "../pdf/generate";
 
 /** Select value for payment details that match no current account. */
 const SNAPSHOT = "__snapshot__";
@@ -683,17 +683,20 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
     !Number.isNaN(typed) &&
     clients.some((c) => c.id === record.clientId) &&
     safeTotals(record) !== null;
-  const showPreview = (id: string) => {
+  const showPreview = (id: string, kind: "pdf" | "xml") => {
     if (typed === null) return;
     setPreviewBusy(true);
-    renderPreviewPdf(id, {
+    const identity = {
       number: formatNumberWithYear(
         activeSeries ? formatInvoiceNumber(activeSeries, typed) : String(typed),
         year,
       ),
       issueDate: issueDateNow,
-    })
-      .then(({ bytes, fileName }) => downloadBytes(bytes, fileName))
+    };
+    (kind === "pdf" ? renderPreviewPdf(id, identity) : renderPreviewXml(id, identity))
+      .then(({ bytes, fileName }) =>
+        downloadBytes(bytes, fileName, kind === "pdf" ? "application/pdf" : "application/xml"),
+      )
       .catch(() => toast.error(t("invoice.errors.previewFailed")))
       .finally(() => setPreviewBusy(false));
   };
@@ -725,18 +728,22 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
   }
   if (record && unsent) {
     const blocked = !online || !previewReady;
-    menuItems.push({
-      key: "preview",
-      label: t(previewBusy ? "invoice.actions.previewRendering" : "invoice.actions.preview"),
-      icon: <Eye aria-hidden />,
-      disabled: blocked || previewBusy,
-      reason: !online
-        ? t("offline.reason")
-        : previewReady
-          ? undefined
-          : t("invoice.actions.previewUnavailable"),
-      onSelect: () => showPreview(record.id),
-    });
+    for (const kind of ["pdf", "xml"] as const) {
+      menuItems.push({
+        key: `preview-${kind}`,
+        label: previewBusy
+          ? t("invoice.actions.previewRendering")
+          : t(kind === "pdf" ? "invoice.actions.previewPdf" : "invoice.actions.previewXml"),
+        icon: <Eye aria-hidden />,
+        disabled: blocked || previewBusy,
+        reason: !online
+          ? t("offline.reason")
+          : previewReady
+            ? undefined
+            : t("invoice.actions.previewUnavailable"),
+        onSelect: () => showPreview(record.id, kind),
+      });
+    }
   }
   if (record && !imported) {
     menuItems.push({

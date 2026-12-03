@@ -174,6 +174,9 @@ export function StoredInvoiceView({
                 {money(totals.contributionCents)}
               </Row>
             ) : null}
+            {totals.contributionCents > 0 ? (
+              <Row label={t("invoice.totals.taxableTotal")}>{money(totals.taxableCents)}</Row>
+            ) : null}
             <Row label={t("invoice.totals.vat")}>{money(totals.vatCents)}</Row>
             {view.stampBorneByIssuer ? (
               <Row label={t("invoice.totals.stamp")}>{t("invoice.extras.bolloIssuer")}</Row>

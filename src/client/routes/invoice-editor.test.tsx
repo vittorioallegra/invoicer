@@ -33,7 +33,10 @@ vi.mock("../lib/invoice-download", () => ({
   downloadUrl: mocks.downloadUrl,
   downloadBytes: mocks.downloadBytes,
 }));
-vi.mock("../pdf/generate", () => ({ renderPreviewPdf: mocks.renderPreview }));
+vi.mock("../pdf/generate", () => ({
+  renderPreviewPdf: mocks.renderPreview,
+  renderPreviewXml: mocks.renderPreview,
+}));
 vi.mock("../lib/send-flow", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/send-flow")>()),
   runSendFlow: mocks.runSend,
@@ -886,7 +889,7 @@ describe("Invoice editor", () => {
     expect(more.closest("[class*='md:order-3']")).not.toBeNull();
     // Nothing to download or pay before finalising; Delete comes last.
     fireEvent.click(more);
-    expect(menuItems()).toEqual(["Edit", "Preview", "Duplicate", "Delete"]);
+    expect(menuItems()).toEqual(["Edit", "Preview PDF", "Preview XML", "Duplicate", "Delete"]);
     expect(
       within(screen.getByRole("menuitem", { name: "Delete" })).getByText("Delete").className,
     ).toContain("text-danger");
@@ -1133,9 +1136,13 @@ describe("Invoice editor", () => {
     await renderEditor("/invoices/i1");
     await screen.findByText("No. 8/2026");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Preview" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Preview PDF" }));
     await waitFor(() =>
-      expect(mocks.downloadBytes).toHaveBeenCalledWith(bytes, "preview-acme-s-r-l.pdf"),
+      expect(mocks.downloadBytes).toHaveBeenCalledWith(
+        bytes,
+        "preview-acme-s-r-l.pdf",
+        "application/pdf",
+      ),
     );
     expect(mocks.renderPreview).toHaveBeenCalledWith(
       "i1",
@@ -1153,7 +1160,7 @@ describe("Invoice editor", () => {
     await renderEditor("/invoices/i1");
     await screen.findByText("No. CH-12/2026");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Preview" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Preview PDF" }));
     await waitFor(() =>
       expect(mocks.renderPreview).toHaveBeenCalledWith(
         "i1",
@@ -1167,7 +1174,7 @@ describe("Invoice editor", () => {
     await renderEditor("/invoices/i1");
     await screen.findByText("No. 8/2026");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    const item = screen.getByRole("menuitem", { name: /Preview/ });
+    const item = screen.getByRole("menuitem", { name: /Preview PDF/ });
     expect(item.getAttribute("aria-disabled")).toBe("true");
     expect(item.textContent).toContain("Choose a client");
     fireEvent.click(item);
@@ -1180,7 +1187,7 @@ describe("Invoice editor", () => {
     await renderEditor("/invoices/i1");
     await screen.findByText("No. 8/2026");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Preview" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Preview PDF" }));
     expect(await screen.findByText("The preview could not be created. Try again.")).toBeTruthy();
     expect(mocks.downloadBytes).not.toHaveBeenCalled();
   });

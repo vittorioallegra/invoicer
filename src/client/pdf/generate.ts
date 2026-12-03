@@ -1,5 +1,5 @@
 import type { ClientRecord } from "../../shared/client";
-import type { FatturaIssuer } from "../../shared/fatturapa";
+import { buildFatturaXml, type FatturaIssuer } from "../../shared/fatturapa";
 import { type InvoiceRecord, invoiceLanguage } from "../../shared/invoice";
 import { formatNumberWithYear } from "../../shared/numbering";
 import { previewPdfFileName } from "../../shared/pdf-name";
@@ -118,4 +118,31 @@ export async function renderPreviewPdf(
   const input = { ...(await loadInvoicePdfInput(invoiceId, identity)), preview: true };
   const { renderInvoicePdf } = await import("./render");
   return { bytes: await renderInvoicePdf(input), fileName: previewPdfFileName(input.client.name) };
+}
+
+/**
+ * Builds the FatturaPA XML of an unsent invoice as saved, under the given identity, for download
+ * only (nothing is stored, no progressive is used: the file name says it is a preview).
+ */
+export async function renderPreviewXml(
+  invoiceId: string,
+  identity: PdfIdentity,
+): Promise<{ bytes: Uint8Array; fileName: string }> {
+  const { issuer, client, invoice, number, issueDate, linked } = await loadInvoicePdfInput(
+    invoiceId,
+    identity,
+  );
+  const { xml } = buildFatturaXml({
+    issuer,
+    client,
+    invoice,
+    number,
+    issueDate,
+    fileProgressive: 0,
+    linked,
+  });
+  return {
+    bytes: new TextEncoder().encode(xml),
+    fileName: previewPdfFileName(client.name).replace(/\.pdf$/, ".xml"),
+  };
 }
