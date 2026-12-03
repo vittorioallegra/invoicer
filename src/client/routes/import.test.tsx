@@ -211,7 +211,7 @@ describe("imported invoice", () => {
     });
     await renderAt("/invoices/i1");
     expect(await screen.findByRole("heading", { name: "DITTA BETA" })).toBeTruthy();
-    expect(screen.getByText(/^No\. 123\/2014 · /)).toBeTruthy();
+    expect(screen.getByText(/^No\. 123 · /)).toBeTruthy();
     expect(screen.getByText("Imported")).toBeTruthy();
     expect(screen.getByText("Paid")).toBeTruthy();
     expect(await screen.findByText("Customer")).toBeTruthy();

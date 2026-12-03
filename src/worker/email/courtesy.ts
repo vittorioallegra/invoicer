@@ -1,6 +1,5 @@
 import { renderCourtesyEmail } from "../../shared/courtesy-email";
 import { type InvoiceLanguage, invoiceDataSchema } from "../../shared/invoice";
-import { formatNumberWithYear } from "../../shared/numbering";
 import { invoicePdfFileName } from "../../shared/pdf-name";
 import { type Bindings, requireSecrets } from "../env";
 import { notificationTitleKey } from "../outbox";
@@ -110,7 +109,7 @@ export async function loadCourtesyContext(
   return {
     invoiceId,
     state: row.state,
-    number: formatNumberWithYear(row.number, row.year),
+    number: row.number,
     creditNote: row.documentType === "TD04",
     issueDate: row.issueDate ?? row.plannedDate ?? "",
     dueDate: row.dueDate,

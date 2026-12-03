@@ -1,5 +1,4 @@
 import { romeDateTime } from "../../shared/cron";
-import { formatNumberWithYear } from "../../shared/numbering";
 import type { Bindings } from "../env";
 import { overdueCondition } from "../invoices/store";
 import { notificationTitleKey } from "../outbox";
@@ -45,7 +44,7 @@ export async function notifyOverdueInvoices(env: Bindings, now = new Date()): Pr
         type,
         notificationTitleKey(type),
         JSON.stringify({
-          number: row.number ? formatNumberWithYear(row.number, row.year) : "",
+          number: row.number ?? "",
           client: row.client ?? "",
           dueDate: row.dueDate,
         }),

@@ -32,6 +32,24 @@ describe("identifier checks", () => {
   });
 });
 
+describe("profile first and last name", () => {
+  it("are optional, stored as null when empty, and trimmed", () => {
+    expect(profileInputSchema.parse(profile)).toMatchObject({ firstName: null, lastName: null });
+    expect(
+      profileInputSchema.parse({ ...profile, firstName: " Mario ", lastName: " Rossi " }),
+    ).toMatchObject({ firstName: "Mario", lastName: "Rossi" });
+  });
+
+  it("need both or neither", () => {
+    const result = profileInputSchema.safeParse({ ...profile, firstName: "Mario" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({
+      path: ["lastName"],
+      message: "person_name_incomplete",
+    });
+  });
+});
+
 describe("profile input", () => {
   it("normalises case, spaces, the IT prefix and empty optionals", () => {
     const parsed = profileInputSchema.parse({ ...profile, vatNumber: "IT 12345678903" });

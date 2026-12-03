@@ -105,36 +105,52 @@ const contactPhone = z
 const upper = (value: string) => value.replaceAll(/\s+/g, "").toUpperCase();
 
 /** Issuer profile as the owner submits it. Validation messages are stable codes for the UI. */
-export const profileInputSchema = z.object({
-  name: required(80),
-  vatNumber: z
-    .string()
-    .transform((value) => value.replaceAll(/\s+/g, "").replace(/^IT/i, ""))
-    .refine(isValidVatNumber, "invalid_vat_number"),
-  taxCode: z
-    .string()
-    .transform(upper)
-    .refine((value) => value === "" || isValidTaxCode(value), "invalid_tax_code")
-    .transform((value) => value || null),
-  address: required(60),
-  postalCode: z
-    .string()
-    .trim()
-    .regex(/^\d{5}$/, "invalid_postal_code"),
-  city: required(60),
-  province: z
-    .string()
-    .transform(upper)
-    .refine((value) => value === "" || /^[A-Z]{2}$/.test(value), "invalid_province")
-    .transform((value) => value || null),
-  country: z
-    .string()
-    .transform(upper)
-    .refine((value) => /^[A-Z]{2}$/.test(value), "invalid_country"),
-  /** Company contacts, written in `CedentePrestatore/Contatti` and printed under the sender. */
-  email: contactEmail,
-  phone: contactPhone,
-});
+export const profileInputSchema = z
+  .object({
+    name: required(80),
+    /**
+     * A natural person (sole trader, professional) is written in the XML as Nome and Cognome, not as
+     * a company name: both are set, or neither (then `name` is the Denominazione).
+     */
+    firstName: optional(60).optional().default(null),
+    lastName: optional(60).optional().default(null),
+    vatNumber: z
+      .string()
+      .transform((value) => value.replaceAll(/\s+/g, "").replace(/^IT/i, ""))
+      .refine(isValidVatNumber, "invalid_vat_number"),
+    taxCode: z
+      .string()
+      .transform(upper)
+      .refine((value) => value === "" || isValidTaxCode(value), "invalid_tax_code")
+      .transform((value) => value || null),
+    address: required(60),
+    postalCode: z
+      .string()
+      .trim()
+      .regex(/^\d{5}$/, "invalid_postal_code"),
+    city: required(60),
+    province: z
+      .string()
+      .transform(upper)
+      .refine((value) => value === "" || /^[A-Z]{2}$/.test(value), "invalid_province")
+      .transform((value) => value || null),
+    country: z
+      .string()
+      .transform(upper)
+      .refine((value) => /^[A-Z]{2}$/.test(value), "invalid_country"),
+    /** Company contacts, written in `CedentePrestatore/Contatti` and printed under the sender. */
+    email: contactEmail,
+    phone: contactPhone,
+  })
+  .superRefine((value, ctx) => {
+    if (!value.firstName !== !value.lastName) {
+      ctx.addIssue({
+        code: "custom",
+        path: [value.firstName ? "lastName" : "firstName"],
+        message: "person_name_incomplete",
+      });
+    }
+  });
 export type ProfileInput = z.input<typeof profileInputSchema>;
 export type ProfileData = z.output<typeof profileInputSchema>;
 

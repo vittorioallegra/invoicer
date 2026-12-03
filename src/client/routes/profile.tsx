@@ -23,6 +23,8 @@ import { useDirty } from "../lib/use-dirty";
 
 interface FormState {
   name: string;
+  firstName: string;
+  lastName: string;
   vatNumber: string;
   taxCode: string;
   address: string;
@@ -36,6 +38,8 @@ interface FormState {
 
 const EMPTY: FormState = {
   name: "",
+  firstName: "",
+  lastName: "",
   vatNumber: "",
   taxCode: "",
   address: "",
@@ -50,6 +54,8 @@ const EMPTY: FormState = {
 function fromProfile(p: ProfileResponse): FormState {
   return {
     name: p.name,
+    firstName: p.firstName ?? "",
+    lastName: p.lastName ?? "",
     vatNumber: p.vatNumber,
     taxCode: p.taxCode ?? "",
     address: p.address ?? "",
@@ -65,6 +71,8 @@ function fromProfile(p: ProfileResponse): FormState {
 function toBody(f: FormState) {
   return {
     name: f.name,
+    firstName: f.firstName,
+    lastName: f.lastName,
     vatNumber: f.vatNumber,
     taxCode: f.taxCode,
     address: f.address,
@@ -161,6 +169,29 @@ export function ProfilePage() {
                 />
               )}
             </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("profile.firstName")} error={err("firstName")}>
+                {(c) => (
+                  <Input
+                    {...c}
+                    value={form.firstName}
+                    onChange={set("firstName")}
+                    autoComplete="given-name"
+                  />
+                )}
+              </Field>
+              <Field label={t("profile.lastName")} error={err("lastName")}>
+                {(c) => (
+                  <Input
+                    {...c}
+                    value={form.lastName}
+                    onChange={set("lastName")}
+                    autoComplete="family-name"
+                  />
+                )}
+              </Field>
+            </div>
+            <p className="-mt-2 text-sm text-muted-foreground">{t("profile.personHint")}</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("profile.vatNumber")} error={err("vatNumber")}>
                 {(c) => (

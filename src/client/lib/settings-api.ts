@@ -8,6 +8,8 @@ import { api } from "./api";
 
 export interface ProfileResponse {
   name: string;
+  firstName: string | null;
+  lastName: string | null;
   vatNumber: string;
   taxCode: string | null;
   address: string | null;

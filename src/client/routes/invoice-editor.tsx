@@ -31,7 +31,6 @@ import {
 } from "../../shared/invoice";
 import {
   formatInvoiceNumber,
-  formatNumberWithYear,
   matchSeries,
   type NumberingSeriesRecord,
   progressiveIn,
@@ -662,14 +661,11 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
   let printedNumber: string | null = null;
   if (record?.number) {
     printedNumber = t("invoice.numberYear", {
-      number: formatNumberWithYear(record.number, record.year),
+      number: record.number,
     });
   } else if (numberEditable && typed !== null && !Number.isNaN(typed)) {
     printedNumber = t("invoice.numberYear", {
-      number: formatNumberWithYear(
-        activeSeries ? formatInvoiceNumber(activeSeries, typed) : String(typed),
-        year,
-      ),
+      number: activeSeries ? formatInvoiceNumber(activeSeries, typed) : String(typed),
     });
   }
 
@@ -687,10 +683,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
     if (typed === null) return;
     setPreviewBusy(true);
     const identity = {
-      number: formatNumberWithYear(
-        activeSeries ? formatInvoiceNumber(activeSeries, typed) : String(typed),
-        year,
-      ),
+      number: activeSeries ? formatInvoiceNumber(activeSeries, typed) : String(typed),
       issueDate: issueDateNow,
     };
     (kind === "pdf" ? renderPreviewPdf(id, identity) : renderPreviewXml(id, identity))
@@ -1256,10 +1249,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
                           ) : null}
                           {linkable.map((invoice) => (
                             <option key={invoice.id} value={invoice.id}>
-                              {invoice.number
-                                ? formatNumberWithYear(invoice.number, invoice.year)
-                                : ""}{" "}
-                              · {invoice.clientName ?? ""}
+                              {invoice.number ?? ""} · {invoice.clientName ?? ""}
                               {invoice.issueDate
                                 ? ` · ${formatDate(invoice.issueDate, locale)}`
                                 : ""}
@@ -1671,7 +1661,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
           }}
           summary={{
             client: client?.name ?? "",
-            number: record?.number ? formatNumberWithYear(record.number, record.year) : "",
+            number: record?.number ?? "",
             total: formatMoney(
               totals?.amountDueCents ?? 0,
               locale,

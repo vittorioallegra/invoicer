@@ -74,6 +74,8 @@ export interface SendFlowHooks {
 
 const toIssuer = (profile: ProfileResponse): FatturaIssuer => ({
   name: profile.name,
+  firstName: profile.firstName,
+  lastName: profile.lastName,
   vatNumber: profile.vatNumber,
   taxCode: profile.taxCode,
   address: profile.address ?? "",

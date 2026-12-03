@@ -38,18 +38,16 @@ export function toLatin(text: string, max?: number): string {
 }
 
 /**
- * `Descrizione` of a line: the description, then the optional note on a new line, at most 1000
- * characters (the editor refuses longer text). Line breaks inside the note are kept; the XSD
- * Latin types accept a line feed.
+ * `Descrizione` of a line: the description, then the optional note, at most 1000 characters (the
+ * editor refuses longer text). Line breaks are written as " // " (as Fatture in Cloud does) so the
+ * text reads the same in every recipient's software, whatever it does with a line feed.
  */
 export function lineDescription(line: { description: string; note?: string | undefined }): string {
-  const note = (line.note ?? "")
+  const parts = `${line.description}\n${line.note ?? ""}`
     .split(/\r?\n/)
     .map((part) => toLatin(part))
-    .filter(Boolean)
-    .join("\n");
-  const text = note ? `${toLatin(line.description)}\n${note}` : toLatin(line.description);
-  return text.slice(0, 1000).trimEnd();
+    .filter(Boolean);
+  return parts.join(" // ").slice(0, 1000).trimEnd();
 }
 
 /** Cuts text into pieces of at most `max` characters, at word boundaries when possible. */

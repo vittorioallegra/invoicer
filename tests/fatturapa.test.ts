@@ -269,7 +269,7 @@ describe("text that the XSD would refuse", () => {
     );
     const { xml } = buildFatturaXml({ ...input, invoice: { ...input.invoice, lines } });
     expect((await validateFatturaXml(xml, assets)).errors).toEqual([]);
-    expect(xml).toContain("Consulting - &quot;phase 1&quot; EUR100 second line l");
+    expect(xml).toContain("Consulting - &quot;phase 1&quot; EUR100 // second line l");
   });
 
   it("reports a schema violation instead of passing it", async () => {
@@ -278,6 +278,32 @@ describe("text that the XSD would refuse", () => {
     const result = await validateFatturaXml(broken, assets);
     expect(result.valid).toBe(false);
     expect(result.errors[0]?.message).toContain("CAP");
+  });
+});
+
+describe("issuer name", () => {
+  const build = (issuer: object) => {
+    const input = fixtureToFatturaInput(fixture("a"));
+    return buildFatturaXml({ ...input, issuer: { ...input.issuer, ...issuer } }).xml;
+  };
+
+  it("is written as Nome and Cognome for a natural person, and stays XSD-valid", async () => {
+    const xml = build({ firstName: "Vittorio", lastName: "Allegra" });
+    expect((await validateFatturaXml(xml, assets)).errors).toEqual([]);
+    const cedente = xml.slice(
+      xml.indexOf("<CedentePrestatore>"),
+      xml.indexOf("</CedentePrestatore>"),
+    );
+    expect(cedente).toContain(
+      "<Nome>Vittorio</Nome><Cognome>Allegra</Cognome>".replace("><", ">\n          <"),
+    );
+    expect(cedente).not.toContain("<Denominazione>");
+  });
+
+  it("is the Denominazione without a first and last name", () => {
+    const xml = build({ firstName: null, lastName: null });
+    expect(xml).toContain("<Denominazione>");
+    expect(xml).not.toContain("<Nome>");
   });
 });
 
@@ -315,7 +341,7 @@ describe("issuer contacts", () => {
 });
 
 describe("line notes", () => {
-  it("are appended to Descrizione on a new line and stay XSD-valid", async () => {
+  it("are appended to Descrizione after a slash separator and stay XSD-valid", async () => {
     const input = fixtureToFatturaInput(fixture("a"));
     const lines = input.invoice.lines.map((line, index) =>
       index === 0
@@ -324,7 +350,9 @@ describe("line notes", () => {
     );
     const { xml } = buildFatturaXml({ ...input, invoice: { ...input.invoice, lines } });
     expect((await validateFatturaXml(xml, assets)).errors).toEqual([]);
-    expect(xml).toContain("<Descrizione>Consulting\nPhase 1\nDelivered 2026-03-10</Descrizione>");
+    expect(xml).toContain(
+      "<Descrizione>Consulting // Phase 1 // Delivered 2026-03-10</Descrizione>",
+    );
     const parsed = parseFatturaXml(xml);
     expect(parsed).toBeDefined();
   });
@@ -332,11 +360,11 @@ describe("line notes", () => {
   it("keep Descrizione within 1000 characters", async () => {
     const input = fixtureToFatturaInput(fixture("a"));
     const lines = input.invoice.lines.map((line, index) =>
-      index === 0 ? { ...line, description: "D".repeat(500), note: "N".repeat(499) } : line,
+      index === 0 ? { ...line, description: "D".repeat(500), note: "N".repeat(495) } : line,
     );
     const { xml } = buildFatturaXml({ ...input, invoice: { ...input.invoice, lines } });
     expect((await validateFatturaXml(xml, assets)).errors).toEqual([]);
-    expect(xml).toContain(`${"D".repeat(500)}\n${"N".repeat(499)}</Descrizione>`);
+    expect(xml).toContain(`${"D".repeat(500)} // ${"N".repeat(495)}</Descrizione>`);
   });
 });
 

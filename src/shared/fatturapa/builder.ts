@@ -30,6 +30,9 @@ export type FatturaIssuer = Pick<
   ProfileData,
   "name" | "vatNumber" | "taxCode" | "address" | "postalCode" | "city" | "province" | "country"
 > & {
+  /** Both set: a natural person, written as Nome and Cognome instead of the Denominazione. */
+  firstName?: string | null;
+  lastName?: string | null;
   regimeFiscale: RegimeFiscale;
   /** Optional contacts, written in `CedentePrestatore/Contatti`. */
   email?: string | null;
@@ -106,13 +109,22 @@ function planTotals(invoice: FatturaInvoice): Totals {
 }
 
 function buildParty(
-  party: { name: string; vatNumber: string | null; taxCode: string | null },
+  party: {
+    name: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    vatNumber: string | null;
+    taxCode: string | null;
+  },
   idCodice: { country: string; code: string } | null,
 ) {
   return node({
     IdFiscaleIVA: idCodice ? { IdPaese: idCodice.country, IdCodice: idCodice.code } : undefined,
     CodiceFiscale: party.taxCode ?? undefined,
-    Anagrafica: { Denominazione: toLatin(party.name, 80) },
+    Anagrafica:
+      party.firstName && party.lastName
+        ? { Nome: toLatin(party.firstName, 60), Cognome: toLatin(party.lastName, 60) }
+        : { Denominazione: toLatin(party.name, 80) },
   });
 }
 

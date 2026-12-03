@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { romeDateTime } from "../../shared/cron";
 import { formatDate, type UiLocale } from "../../shared/format";
 import type { InvoiceRecord } from "../../shared/invoice";
-import { formatNumberWithYear } from "../../shared/numbering";
 import { InvoiceDocumentView } from "../components/invoice-document-view";
 import { Page } from "../components/page";
 import { PaymentDialog } from "../components/payment-action";
@@ -93,15 +92,13 @@ export function ImportedInvoicePage({
       title={
         record.clientName ||
         t(credit ? "import.view.creditNote" : "import.view.invoice", {
-          number: record.number ? formatNumberWithYear(record.number, record.year) : "",
+          number: record.number ?? "",
         })
       }
       back={INVOICE_LIST_BACK}
       subtitle={
         [
-          record.number
-            ? t("invoice.numberYear", { number: formatNumberWithYear(record.number, record.year) })
-            : null,
+          record.number ? t("invoice.numberYear", { number: record.number }) : null,
           record.issueDate ? formatDate(record.issueDate, locale) : null,
         ]
           .filter(Boolean)

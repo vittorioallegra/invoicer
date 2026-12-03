@@ -13,6 +13,8 @@ export const profile = new Hono<{ Bindings: Bindings; Variables: SessionVariable
 function toResponse(row: typeof schema.profile.$inferSelect) {
   return {
     name: row.name,
+    firstName: row.firstName,
+    lastName: row.lastName,
     vatNumber: row.vatNumber,
     taxCode: row.taxCode,
     address: row.address,

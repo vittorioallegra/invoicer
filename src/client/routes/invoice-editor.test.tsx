@@ -857,7 +857,7 @@ describe("Invoice editor", () => {
     await loaded();
     const title = await screen.findByRole("heading", { level: 1, name: "Acme S.r.l." });
     const column = title.parentElement as HTMLElement;
-    expect(within(column).getByText(/^No\. 7\/2026 · /)).toBeTruthy();
+    expect(within(column).getByText(/^No\. 7 · /)).toBeTruthy();
     expect(within(column).getByText("Sent")).toBeTruthy();
     expect(
       (column.parentElement as HTMLElement).contains(
@@ -870,7 +870,7 @@ describe("Invoice editor", () => {
     serve({ invoice: record() });
     await renderEditor("/invoices/i1");
     await loaded();
-    await screen.findByText("No. 8/2026");
+    await screen.findByText("No. 8");
     expect(screen.queryByRole("toolbar")).toBeNull();
     const title = screen.getByRole("heading", { level: 1 });
     const more = screen.getByRole("button", { name: "More actions" });
@@ -1095,7 +1095,7 @@ describe("Invoice editor", () => {
       invoice: record({ state: "delivered", number: "7", year: 2026, issueDate: "2026-03-01" }),
     });
     await renderEditor("/invoices/i1");
-    await screen.findByText(/^No\. 7\/2026/);
+    await screen.findByText(/^No\. 7/);
     expect(screen.queryByRole("button", { name: "Finalize" })).toBeNull();
     const trigger = screen.getByRole("button", { name: "More actions" });
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
@@ -1123,7 +1123,7 @@ describe("Invoice editor", () => {
       invoice: record({ state: "delivered", number: "7", year: 2026, issueDate: "2026-03-01" }),
     });
     await renderEditor("/invoices/i1");
-    await screen.findByText(/^No\. 7\/2026/);
+    await screen.findByText(/^No\. 7/);
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Download PDF" }));
     expect(mocks.downloadUrl).toHaveBeenCalledWith("/api/invoices/i1/pdf");
@@ -1134,7 +1134,7 @@ describe("Invoice editor", () => {
     const bytes = new Uint8Array([1, 2, 3]);
     mocks.renderPreview.mockResolvedValue({ bytes, fileName: "preview-acme-s-r-l.pdf" });
     await renderEditor("/invoices/i1");
-    await screen.findByText("No. 8/2026");
+    await screen.findByText("No. 8");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Preview PDF" }));
     await waitFor(() =>
@@ -1146,7 +1146,7 @@ describe("Invoice editor", () => {
     );
     expect(mocks.renderPreview).toHaveBeenCalledWith(
       "i1",
-      expect.objectContaining({ number: "8/2026" }),
+      expect.objectContaining({ number: "8" }),
     );
     expect(mocks.downloadUrl).not.toHaveBeenCalled();
   });
@@ -1158,13 +1158,13 @@ describe("Invoice editor", () => {
     });
     mocks.renderPreview.mockResolvedValue({ bytes: new Uint8Array(), fileName: "preview.pdf" });
     await renderEditor("/invoices/i1");
-    await screen.findByText("No. CH-12/2026");
+    await screen.findByText("No. CH-12");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Preview PDF" }));
     await waitFor(() =>
       expect(mocks.renderPreview).toHaveBeenCalledWith(
         "i1",
-        expect.objectContaining({ number: "CH-12/2026" }),
+        expect.objectContaining({ number: "CH-12" }),
       ),
     );
   });
@@ -1172,7 +1172,7 @@ describe("Invoice editor", () => {
   it("disables Preview with a reason when the invoice has no client", async () => {
     serve({ invoice: record({ clientId: null, clientName: null }) });
     await renderEditor("/invoices/i1");
-    await screen.findByText("No. 8/2026");
+    await screen.findByText("No. 8");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     const item = screen.getByRole("menuitem", { name: /Preview PDF/ });
     expect(item.getAttribute("aria-disabled")).toBe("true");
@@ -1185,7 +1185,7 @@ describe("Invoice editor", () => {
     serve({ invoice: record() });
     mocks.renderPreview.mockRejectedValue(new Error("boom"));
     await renderEditor("/invoices/i1");
-    await screen.findByText("No. 8/2026");
+    await screen.findByText("No. 8");
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Preview PDF" }));
     expect(await screen.findByText("The preview could not be created. Try again.")).toBeTruthy();
@@ -1197,7 +1197,7 @@ describe("Invoice editor", () => {
       invoice: record({ state: "delivered", number: "7", year: 2026, issueDate: "2026-03-01" }),
     });
     await renderEditor("/invoices/i1");
-    await screen.findByText(/^No\. 7\/2026/);
+    await screen.findByText(/^No\. 7/);
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: /Preview/ })).toBeNull();
   });
@@ -1207,7 +1207,7 @@ describe("Invoice editor", () => {
       invoice: record({ state: "sent", number: "7", year: 2026, issueDate: "2026-03-01" }),
     });
     await renderEditor("/invoices/i1");
-    await screen.findByText(/^No\. 7\/2026/);
+    await screen.findByText(/^No\. 7/);
     const trigger = screen.getByRole("button", { name: "More actions" });
     fireEvent.click(trigger);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
@@ -1281,7 +1281,7 @@ describe("Invoice editor", () => {
       invoice: record({ state: "delivered", number: "7", year: 2026, issueDate: "2026-03-01" }),
     });
     await renderEditor("/invoices/i1");
-    await screen.findByText(/^No\. 7\/2026/);
+    await screen.findByText(/^No\. 7/);
     // The type is read-only text of the compact document: no select, no Edit.
     expect(screen.queryByLabelText("Document type")).toBeNull();
     expect(screen.getByText("Invoice (TD01)")).toBeTruthy();
@@ -1294,7 +1294,7 @@ describe("Invoice editor", () => {
       invoice: record({ state: "delivered", number: "7", year: 2026, issueDate: "2026-03-01" }),
     });
     await renderEditor("/invoices/i1");
-    expect(await screen.findByText(/^No\. 7\/2026/)).toBeTruthy();
+    expect(await screen.findByText(/^No\. 7/)).toBeTruthy();
     expect(screen.queryByText(/can no longer be edited/)).toBeNull();
     expect(screen.queryByLabelText("Description")).toBeNull();
     expect(screen.getByText("Consulting")).toBeTruthy();
@@ -1322,7 +1322,7 @@ describe("Invoice editor", () => {
       }),
     });
     await renderEditor("/invoices/i1");
-    await screen.findByText(/^No\. 7\/2026/);
+    await screen.findByText(/^No\. 7/);
     expect(screen.queryByRole("button", { name: "Add line" })).toBeNull();
     expect(screen.queryByRole("button", { name: "New client" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Edit client/ })).toBeNull();
@@ -1394,7 +1394,7 @@ describe("Invoice editor", () => {
         }),
       });
       await renderEditor("/invoices/i1");
-      await screen.findByText(/^No\. 7\/2026/);
+      await screen.findByText(/^No\. 7/);
       // Stored as the old rule: no generated line, the 2.00 stays in the total.
       expect(screen.queryByTestId("stamp-line")).toBeNull();
       expect(screen.queryByText(/Added automatically/)).toBeNull();
@@ -1409,7 +1409,7 @@ describe("Invoice editor", () => {
       invoice: record({ state: "delivered", number: "7", year: 2026, issueDate: "2026-03-01" }),
     });
     await renderEditor("/invoices/i1");
-    await screen.findByText(/^No\. 7\/2026/);
+    await screen.findByText(/^No\. 7/);
     openActions();
     action("Record payment");
     const dialog = await screen.findByRole("dialog");
@@ -1717,14 +1717,14 @@ describe("Invoice editor, number on the invoice", () => {
     serve({ series: [DEFAULT_SERIES, CH_SERIES] });
     await renderEditor();
     await loaded();
-    expect(await screen.findByText(`No. 8/${YEAR}`)).toBeTruthy();
+    expect(await screen.findByText("No. 8")).toBeTruthy();
     const heading = screen.getByRole("heading", { level: 1, name: "New invoice" });
-    expect(heading.parentElement?.textContent).toContain(`No. 8/${YEAR}`);
+    expect(heading.parentElement?.textContent).toContain("No. 8");
     type("Series", "ch");
-    expect(await screen.findByText(`No. CH-3/${YEAR}`)).toBeTruthy();
+    expect(await screen.findByText("No. CH-3")).toBeTruthy();
     fireEvent.change(numberInput(), { target: { value: "" } });
     fireEvent.change(numberInput(), { target: { value: "12" } });
-    expect(screen.getByText(`No. CH-12/${YEAR}`)).toBeTruthy();
+    expect(screen.getByText("No. CH-12")).toBeTruthy();
     // Text that is not a number cannot be printed.
     fireEvent.change(numberInput(), { target: { value: "x" } });
     expect(screen.queryByText(/^No\. /)).toBeNull();
@@ -1737,7 +1737,7 @@ describe("Invoice editor, number on the invoice", () => {
     });
     await renderEditor("/invoices/i1");
     await loaded();
-    expect(screen.getAllByText("No. CH-7/2026")).toHaveLength(1);
+    expect(screen.getAllByText("No. CH-7")).toHaveLength(1);
   });
 
   it("switching the series proposes that series' next number", async () => {
@@ -1768,14 +1768,14 @@ describe("Invoice editor, number on the invoice", () => {
     expect(
       within(screen.getByRole("group", { name: "Document" })).getByText("Svizzera"),
     ).toBeTruthy();
-    expect(screen.getByText(/^No\. CH-7\/2026/)).toBeTruthy();
+    expect(screen.getByText(/^No\. CH-7/)).toBeTruthy();
   });
 
   it("shows the number requested on a stored draft, editable", async () => {
     serve({ invoice: record({ requestedNumber: 120 }) });
     await renderEditor("/invoices/i1");
     await loaded();
-    expect(await screen.findByText(`No. 120/${YEAR}`)).toBeTruthy();
+    expect(await screen.findByText("No. 120")).toBeTruthy();
     expect(screen.queryByLabelText("Number")).toBeNull();
     edit();
     await waitFor(() => expect(numberInput().value).toBe("120"));
@@ -1791,7 +1791,7 @@ describe("Invoice editor, number on the invoice", () => {
     });
     await renderEditor("/invoices/i1");
     await loaded();
-    expect(screen.getByText(/^No\. 7\/2026/)).toBeTruthy();
+    expect(screen.getByText(/^No\. 7/)).toBeTruthy();
     expect(screen.queryByLabelText("Number")).toBeNull();
     expect(mocks.api).not.toHaveBeenCalledWith(expect.stringContaining("next-number"));
   });

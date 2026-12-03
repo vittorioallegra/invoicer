@@ -53,6 +53,8 @@ export const profile = sqliteTable(
   {
     id: integer("id").primaryKey().default(1),
     name: text("name").notNull(),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
     vatNumber: text("vat_number").notNull(),
     taxCode: text("tax_code"),
     address: text("address"),

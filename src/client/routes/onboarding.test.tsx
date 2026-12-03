@@ -178,7 +178,7 @@ describe("Profile form", () => {
   it("shows field errors and does not call the server until the form is valid", async () => {
     respond({ "/api/profile": { profile: null } });
     await renderAt("/settings/company");
-    fireEvent.change(await screen.findByLabelText("Name or company name"), {
+    fireEvent.change(await screen.findByLabelText("Business name"), {
       target: { value: "Mario Rossi" },
     });
     fireEvent.change(screen.getByLabelText("Partita IVA"), { target: { value: "123" } });

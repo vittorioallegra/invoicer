@@ -1,7 +1,6 @@
 import type { ClientRecord } from "../../shared/client";
 import { buildFatturaXml, type FatturaIssuer } from "../../shared/fatturapa";
 import { type InvoiceRecord, invoiceLanguage } from "../../shared/invoice";
-import { formatNumberWithYear } from "../../shared/numbering";
 import { previewPdfFileName } from "../../shared/pdf-name";
 import { api } from "../lib/api";
 import type { ProfileResponse } from "../lib/settings-api";
@@ -41,9 +40,7 @@ export async function loadInvoicePdfInput(
     api<{ clients: ClientRecord[] }>("/api/clients"),
     api<{ profile: ProfileResponse | null }>("/api/profile"),
   ]);
-  const number =
-    identity?.number ??
-    (invoice.number ? formatNumberWithYear(invoice.number, invoice.year) : null);
+  const number = identity?.number ?? (invoice.number ? invoice.number : null);
   const issueDate = identity?.issueDate ?? invoice.issueDate;
   if (!number || !issueDate) throw new PdfError("not_numbered");
   const client = clients.find((c) => c.id === invoice.clientId);
@@ -52,6 +49,8 @@ export async function loadInvoicePdfInput(
   return {
     issuer: {
       name: profile.name,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
       vatNumber: profile.vatNumber,
       taxCode: profile.taxCode,
       address: profile.address ?? "",
@@ -122,7 +121,9 @@ export async function renderPreviewPdf(
 
 /**
  * Builds the FatturaPA XML of an unsent invoice as saved, under the given identity, for download
- * only (nothing is stored, no progressive is used: the file name says it is a preview).
+ * only (nothing is stored). It is named like the file that would be sent (`IT<vat>_<progressive>.xml`,
+ * with the progressive 00000: the real one is taken at send time), so it can be checked as is, e.g.
+ * with the Agenzia delle Entrate's file checker.
  */
 export async function renderPreviewXml(
   invoiceId: string,
@@ -132,7 +133,7 @@ export async function renderPreviewXml(
     invoiceId,
     identity,
   );
-  const { xml } = buildFatturaXml({
+  const { xml, fileName } = buildFatturaXml({
     issuer,
     client,
     invoice,
@@ -141,8 +142,5 @@ export async function renderPreviewXml(
     fileProgressive: 0,
     linked,
   });
-  return {
-    bytes: new TextEncoder().encode(xml),
-    fileName: previewPdfFileName(client.name).replace(/\.pdf$/, ".xml"),
-  };
+  return { bytes: new TextEncoder().encode(xml), fileName };
 }

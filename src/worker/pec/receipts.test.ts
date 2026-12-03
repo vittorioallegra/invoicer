@@ -79,7 +79,8 @@ describe("AC 7: a sent invoice follows its receipts", () => {
         type: "invoice_delivered",
         title: "notifications.invoice_delivered.title",
         body: JSON.stringify({
-          number: `${(await all<{ number_raw: string }>("SELECT number_raw FROM invoices"))[0]?.number_raw}/2026`,
+          number: (await all<{ number_raw: string }>("SELECT number_raw FROM invoices"))[0]
+            ?.number_raw,
         }),
       },
     ]);
