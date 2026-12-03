@@ -6,8 +6,9 @@ import {
   Copy,
   Download,
   Ellipsis,
-  Eye,
+  FileCode,
   FileMinus,
+  FileText,
   Mail,
   Pencil,
   Send,
@@ -727,7 +728,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
         label: previewBusy
           ? t("invoice.actions.previewRendering")
           : t(kind === "pdf" ? "invoice.actions.previewPdf" : "invoice.actions.previewXml"),
-        icon: <Eye aria-hidden />,
+        icon: kind === "pdf" ? <FileText aria-hidden /> : <FileCode aria-hidden />,
         disabled: blocked || previewBusy,
         reason: !online
           ? t("offline.reason")
