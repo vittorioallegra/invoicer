@@ -16,7 +16,6 @@ import {
   SendFlowError,
   type SendStep,
 } from "../lib/send-flow";
-import { cn } from "../lib/utils";
 import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -208,7 +207,8 @@ export function SendSheet({
           {useTotp ? (
             <Input
               aria-label={t("send.totp")}
-              placeholder={t("send.totpHint")}
+              placeholder={t("send.totp")}
+              className="placeholder:text-sm"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -224,17 +224,15 @@ export function SendSheet({
               {t(finalizing ? "finalize.confirm" : "send.confirm")}
             </Button>
           )}
-          <div
-            className={cn(
-              "flex items-center gap-3 text-xs text-muted-foreground",
-              useTotp && "invisible",
-            )}
-            aria-hidden
-          >
-            <span className="h-px flex-1 bg-border" />
-            {t("send.or")}
-            <span className="h-px flex-1 bg-border" />
-          </div>
+          {useTotp ? (
+            <p className="text-xs text-muted-foreground">{t("send.totpHint")}</p>
+          ) : (
+            <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+              <span className="h-px flex-1 bg-border" />
+              {t("send.or")}
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          )}
           {useTotp ? (
             <Button onClick={() => run.mutate()} disabled={!/^\d{6}$/.test(totp)}>
               {t(finalizing ? "finalize.confirmTotp" : "send.confirmTotp")}
