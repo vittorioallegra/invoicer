@@ -228,7 +228,6 @@ export function buildFatturaXml(input: FatturaInput): FatturaResult {
       Natura: group.natura ?? undefined,
       ImponibileImporto: formatCents(group.taxableCents),
       Imposta: formatCents(group.vatCents),
-      EsigibilitaIVA: "I",
       RiferimentoNormativo: text ? naturaReference(text) : undefined,
     });
   });

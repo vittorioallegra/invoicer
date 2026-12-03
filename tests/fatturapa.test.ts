@@ -281,6 +281,14 @@ describe("text that the XSD would refuse", () => {
   });
 });
 
+describe("VAT summary", () => {
+  it("leaves out EsigibilitaIVA: immediate is the default, as Fatture in Cloud writes it", async () => {
+    const { xml } = buildFatturaXml(fixtureToFatturaInput(fixture("a")));
+    expect((await validateFatturaXml(xml, assets)).errors).toEqual([]);
+    expect(xml).not.toContain("EsigibilitaIVA");
+  });
+});
+
 describe("transmitter id", () => {
   const build = (taxCode: string | null) => {
     const input = fixtureToFatturaInput(fixture("a"));
