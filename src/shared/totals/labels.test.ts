@@ -21,10 +21,11 @@ describe("option labels", () => {
   it("describes every natura code", () => {
     for (const code of NATURA_CODES) {
       for (const locale of ["it", "en"] as const) {
-        expect(naturaLabel(code, locale).startsWith(`${code} — `)).toBe(true);
+        expect(naturaLabel(code, locale).startsWith(`0% - ${code} `)).toBe(true);
       }
     }
-    expect(naturaLabel("N2.2", "it")).toBe("N2.2 — non soggette: altri casi (es. forfettario)");
+    expect(naturaLabel("N2.2", "it")).toBe("0% - N2.2 non soggetta: altri casi (es. forfettario)");
+    expect(naturaLabel("N2.1", "it")).toBe("0% - N2.1 non imponibile art. 7 ter D.P.R. 633/72");
   });
 
   it("describes every cassa code, the rivalsa and the ritenuta types", () => {

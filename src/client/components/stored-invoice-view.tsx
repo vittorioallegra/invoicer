@@ -143,10 +143,16 @@ export function StoredInvoiceView({
             {totals.groups.map((group) => (
               <Row
                 key={group.key}
-                label={t("received.view.vatSummaryRow", {
-                  vat: vatText(group.vatRateBp, group.natura) ?? "",
-                  taxable: money(group.taxableCents),
-                })}
+                label={
+                  group.natura
+                    ? [group.natura, view.naturaTexts[group.natura]?.trim()]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : t("received.view.vatSummaryRow", {
+                        vat: vatText(group.vatRateBp, group.natura) ?? "",
+                        taxable: money(group.taxableCents),
+                      })
+                }
               >
                 {money(group.vatCents)}
               </Row>

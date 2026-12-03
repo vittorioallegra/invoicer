@@ -21,25 +21,22 @@ const VAT_RATE_TEXTS: Readonly<Record<number, Described>> = {
 };
 
 const NATURA_LABELS: Readonly<Record<Natura, Described>> = {
-  N1: pair("escluse ex art. 15", "excluded (art. 15)"),
-  "N2.1": pair(
-    "non soggette: servizi a soggetti UE (art. 7-ter)",
-    "not subject: services to EU customers (art. 7-ter)",
-  ),
+  N1: pair("esclusa ex art. 15", "excluded (art. 15)"),
+  "N2.1": pair("non imponibile art. 7 ter D.P.R. 633/72", "not taxable art. 7 ter D.P.R. 633/72"),
   "N2.2": pair(
-    "non soggette: altri casi (es. forfettario)",
+    "non soggetta: altri casi (es. forfettario)",
     "not subject: other cases (e.g. flat-rate regime)",
   ),
-  "N3.1": pair("non imponibili: esportazioni", "not taxable: exports"),
-  "N3.2": pair("non imponibili: cessioni intracomunitarie", "not taxable: intra-EU supplies"),
-  "N3.3": pair("non imponibili: cessioni verso San Marino", "not taxable: supplies to San Marino"),
-  "N3.4": pair("non imponibili: assimilate alle esportazioni", "not taxable: treated as exports"),
-  "N3.5": pair("non imponibili: dichiarazione d'intento", "not taxable: declaration of intent"),
+  "N3.1": pair("non imponibile: esportazioni", "not taxable: exports"),
+  "N3.2": pair("non imponibile: cessioni intracomunitarie", "not taxable: intra-EU supplies"),
+  "N3.3": pair("non imponibile: cessioni verso San Marino", "not taxable: supplies to San Marino"),
+  "N3.4": pair("non imponibile: assimilata alle esportazioni", "not taxable: treated as exports"),
+  "N3.5": pair("non imponibile: dichiarazione d'intento", "not taxable: declaration of intent"),
   "N3.6": pair(
-    "non imponibili: altre operazioni fuori plafond",
+    "non imponibile: altre operazioni fuori plafond",
     "not taxable: other transactions outside the plafond",
   ),
-  N4: pair("esenti", "exempt"),
+  N4: pair("esente", "exempt"),
   N5: pair("regime del margine, IVA non esposta", "margin scheme, VAT not shown"),
   "N6.1": pair(
     "inversione contabile: rottami e materiali di recupero",
@@ -224,9 +221,9 @@ export function vatRateLabel(bp: number, locale: UiLocale): string {
   return text ? `${percent(bp, locale)}% — ${text}` : `${percent(bp, locale)}%`;
 }
 
-/** "N2.2 — non soggette: altri casi (es. forfettario)". */
+/** "0% - N2.2 non soggette: altri casi (es. forfettario)": a natura is a zero-VAT option. */
 export function naturaLabel(code: Natura, locale: UiLocale): string {
-  return `${code} — ${NATURA_LABELS[code][locale]}`;
+  return `0% - ${code} ${NATURA_LABELS[code][locale]}`;
 }
 
 /** "TC04 — Inarcassa (...)"; "Rivalsa INPS 4%" for the rivalsa. */

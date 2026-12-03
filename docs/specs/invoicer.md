@@ -316,7 +316,7 @@ settle the open ones):
   data (method, due date and the bank account copied from the Payment methods list: IBAN,
   BIC/SWIFT, holder).
 - Options that stand for a code show the code and a short description in the UI language
-  (for example "22% — aliquota ordinaria", "N2.2 — non soggette: altri casi (es. forfettario)",
+  (for example "22% — aliquota ordinaria", "0% - N2.2 non soggetta: altri casi (es. forfettario)",
   "RT01 — ritenuta persone fisiche", "TC04 — Inarcassa (ingegneri e architetti)"); the stored
   value is the code. The descriptions follow the official FatturaPA names (Allegato A) and live
   in one module (`src/shared/totals/labels.ts`).

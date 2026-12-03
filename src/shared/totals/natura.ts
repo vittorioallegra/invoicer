@@ -18,7 +18,7 @@ export const NATURA_TEXTS: Readonly<Record<Natura, NaturaText>> = {
     requirement: "suggested",
   },
   "N2.1": {
-    text: "Non imp. art.7 ter D.P.R. 633/72",
+    text: "Non imponibile ai sensi dell'art.7 ter D.P.R. 633/72",
     requirement: "suggested",
   },
   "N2.2": {

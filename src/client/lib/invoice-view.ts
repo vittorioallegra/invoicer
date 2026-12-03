@@ -55,6 +55,8 @@ export interface InvoiceView {
   stampBorneByIssuer: boolean;
   customer: ViewCustomer | null;
   note: string;
+  /** The legal reference typed for each natura code the lines use. */
+  naturaTexts: Partial<Record<Natura, string>>;
   /** The series name, only when there is more than one series to tell apart. */
   seriesName: string | null;
   language: InvoiceLanguage;
@@ -112,6 +114,7 @@ export function buildInvoiceView(
     stampBorneByIssuer: form.bollo && form.bolloCharge === "issuer",
     customer: options.client ? customerView(options.client) : null,
     note: form.invoiceNote.trim(),
+    naturaTexts: form.naturaTexts as Partial<Record<Natura, string>>,
     seriesName: options.seriesName,
     language: form.language,
     linkedNumber: options.linkedNumber,

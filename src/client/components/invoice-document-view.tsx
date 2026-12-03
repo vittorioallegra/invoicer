@@ -120,10 +120,14 @@ function DocumentView({
             {document.vatSummary.map((row) => (
               <Row
                 key={`${row.vatRate}-${row.natura ?? ""}`}
-                label={t("received.view.vatSummaryRow", {
-                  vat: vatLabel(row.vatRate, row.natura),
-                  taxable: amount(row.taxable),
-                })}
+                label={
+                  row.natura
+                    ? [row.natura, row.reference?.trim()].filter(Boolean).join(" · ")
+                    : t("received.view.vatSummaryRow", {
+                        vat: vatLabel(row.vatRate, row.natura),
+                        taxable: amount(row.taxable),
+                      })
+                }
               >
                 {amount(row.vat)}
               </Row>
