@@ -11,6 +11,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { romeDateTime } from "../../shared/cron";
 import type { InvoiceState, PaymentState } from "../../shared/invoice-state";
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -41,8 +42,17 @@ export const STATUS_MAP: Record<InvoiceState | PaymentState, StatusEntry> = {
   overdue: { label: "overdue", tone: "warning", icon: TriangleAlert },
 };
 
-/** "To send" with an invoice date already past: the look of an overdue invoice. */
-export const LATE_TO_SEND = { tone: "warning", icon: TriangleAlert } as const;
+/** "To send" with an invoice date already past: the same chip and icon, in the warning colour. */
+export const LATE_TO_SEND = { tone: "warning" } as const;
+
+/** Still to send although its invoice date has passed. The one rule for every place a state chip is shown. */
+export function isLateToSend(state: InvoiceState, invoiceDate: string | null | undefined): boolean {
+  return (
+    (state === "draft" || state === "planned") &&
+    !!invoiceDate &&
+    invoiceDate < romeDateTime(new Date()).date
+  );
+}
 
 export const TONE_CLASSES: Record<Tone, string> = {
   neutral: "bg-muted text-muted-foreground border-border",

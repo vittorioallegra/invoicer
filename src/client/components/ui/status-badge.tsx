@@ -1,24 +1,27 @@
 import { useTranslation } from "react-i18next";
 import type { InvoiceState, PaymentState } from "../../../shared/invoice-state";
-import { LATE_TO_SEND, STATUS_MAP, TONE_CLASSES } from "../../lib/status";
+import { isLateToSend, LATE_TO_SEND, STATUS_MAP, TONE_CLASSES } from "../../lib/status";
 import { cn } from "../../lib/utils";
 
 /** State pill: icon + text label + colour, so colour is never the only signal. */
 export function StatusBadge({
   status,
   detail,
-  late,
+  invoiceDate,
   className,
 }: {
   status: InvoiceState | PaymentState;
-  /** An invoice still to send whose date is already past: shown like an overdue one. */
-  late?: boolean | undefined;
+  /** The invoice date of an invoice state: still to send with a past date turns the chip yellow. */
+  invoiceDate?: string | null | undefined;
   /** Extra context (for example the paid date): a tooltip, and read after the label. */
   detail?: string | undefined;
   className?: string;
 }) {
   const { t } = useTranslation();
-  const entry = late ? { ...STATUS_MAP[status], ...LATE_TO_SEND } : STATUS_MAP[status];
+  const entry =
+    invoiceDate !== undefined && isLateToSend(status as InvoiceState, invoiceDate)
+      ? { ...STATUS_MAP[status], ...LATE_TO_SEND }
+      : STATUS_MAP[status];
   const Icon = entry.icon;
   return (
     <span

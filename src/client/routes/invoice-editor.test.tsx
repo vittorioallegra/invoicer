@@ -1106,6 +1106,21 @@ describe("Invoice editor", () => {
     expect(backLink("Invoices").getAttribute("href")).toBe("/invoices");
   });
 
+  it("shows the To send chip in yellow when the invoice date is already past, grey otherwise", async () => {
+    serve({ invoice: record({ state: "draft", invoiceDate: "2020-01-01" }) });
+    await renderEditor("/invoices/i1");
+    expect((await screen.findByText("To send")).closest("span")?.className).toContain("warning");
+    expect(
+      screen.getByText("To send").closest("span")?.querySelector("svg")?.getAttribute("class"),
+    ).toContain("lucide-clock");
+    cleanup();
+    serve({ invoice: record({ state: "draft", invoiceDate: "2999-01-01" }) });
+    await renderEditor("/invoices/i1");
+    expect((await screen.findByText("To send")).closest("span")?.className).not.toContain(
+      "warning",
+    );
+  });
+
   it("offers a credit note for an invoice sent without the PEC, but not for one sent by PEC", async () => {
     serve({
       invoice: record({ state: "sent", number: "7", year: 2026, sentManually: true }),

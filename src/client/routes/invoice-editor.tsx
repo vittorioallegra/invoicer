@@ -833,7 +833,11 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
   const headerSubtitle = [printedNumber, headerDate].filter(Boolean).join(" · ");
   const headerChips = record ? (
     <>
-      {imported ? <ImportedBadge /> : <StatusBadge status={record.state} />}
+      {imported ? (
+        <ImportedBadge />
+      ) : (
+        <StatusBadge status={record.state} invoiceDate={record.invoiceDate} />
+      )}
       {payable ? (
         <StatusBadge
           status={record.paymentFlag}
