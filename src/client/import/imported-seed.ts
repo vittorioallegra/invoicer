@@ -56,6 +56,7 @@ export function seedImportedForm(
       ritenuta: draft.ritenuta,
       bollo: draft.bollo,
       note: draft.note,
+      naturaTexts: draft.naturaTexts,
       payment: draft.payment
         ? {
             method: PAYMENT_METHODS.find((code) => code === draft.payment?.method) ?? null,

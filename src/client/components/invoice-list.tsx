@@ -26,7 +26,9 @@ function Row({ invoice, extra }: { invoice: InvoiceSummary; extra?: ReactNode })
   const date = invoice.issueDate ?? invoice.invoiceDate;
   const subtitle =
     [
-      invoice.number ? t("invoice.list.number", { number: invoice.number }) : null,
+      (invoice.number ?? invoice.requestedNumber)
+        ? t("invoice.list.number", { number: invoice.number ?? invoice.requestedNumber })
+        : null,
       date !== null ? formatDate(date, locale) : null,
     ]
       .filter(Boolean)

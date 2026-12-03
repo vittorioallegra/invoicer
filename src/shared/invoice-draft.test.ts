@@ -46,4 +46,24 @@ describe("assembleDraft", () => {
     expect(body.data).toMatchObject({ bollo: true, bolloCharge: "client" });
     expect(body.data.payment).toMatchObject({ method: "MP08", terms: null, iban: null });
   });
+  it("keeps the legal text the source wrote, and the standard one for a natura without it", () => {
+    const spec = {
+      documentType: "TD01" as const,
+      currency: "EUR",
+      date: "2026-11-10",
+      lines: [line, { ...line, natura: "N2.1" as const }],
+      cassa: null,
+      ritenuta: null,
+      bollo: "none" as const,
+      note: "",
+      payment: null,
+    };
+    const body = assembleDraft(
+      { ...spec, naturaTexts: { "N2.1": " Testo del file ", "N2.2": "  " } },
+      { clientId: null, seriesId: null, requestedNumber: null },
+    );
+    expect(body.data.naturaTexts["N2.1"]).toBe("Testo del file");
+    // A blank text counts as none.
+    expect(body.data.naturaTexts["N2.2"]).toContain("190/2014");
+  });
 });

@@ -499,6 +499,21 @@ describe("invoice number on the invoice", () => {
     expect(moved.status).toBe(409);
   });
 
+  it("lists the requested number of an unsent invoice as it will be printed", async () => {
+    const created = await owner.json<{ series: { id: string } }>("/api/numbering-series", {
+      body: { name: "Ticino", prefix: "", suffix: "/TI" },
+    });
+    const invoice = await create({ requestedNumber: 12, seriesId: created.body.series.id });
+    const plain = await create({ requestedNumber: 300 });
+    const list = (
+      await owner.json<{ invoices: { id: string; requestedNumber: string | null }[] }>(
+        "/api/invoices?scope=to_issue",
+      )
+    ).body.invoices;
+    expect(list.find((entry) => entry.id === invoice.id)?.requestedNumber).toBe("12/TI");
+    expect(list.find((entry) => entry.id === plain.id)?.requestedNumber).toBe("300");
+  });
+
   it("stores the requested number on a draft, drops an unusable one and clears an empty one", async () => {
     const invoice = await create({ requestedNumber: 300 });
     expect(invoice.requestedNumber).toBe(300);

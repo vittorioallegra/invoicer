@@ -501,6 +501,11 @@ export type InvoiceSummary = Pick<
 > & {
   rejectionDeadline: number | null;
   /**
+   * The number asked for on an unsent invoice, as it will be printed (series prefix and suffix
+   * included); null once a number is assigned or when none was asked for.
+   */
+  requestedNumber?: string | null;
+  /**
    * VAT inside `totalCents`, worked out from the lines by the filtered list (`GET /api/invoices`
    * with `scope=all`); null elsewhere and when the invoice has no lines.
    */

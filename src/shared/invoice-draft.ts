@@ -25,6 +25,8 @@ export interface DraftSpec {
   /** `client`: a generated bollo line; `issuer`: the issuer bears it (no line). */
   bollo: "none" | "client" | "issuer";
   note: string;
+  /** Legal texts the source wrote per natura; a natura without one gets the standard text. */
+  naturaTexts?: InvoiceData["naturaTexts"] | undefined;
   payment: {
     method: InvoiceData["payment"]["method"];
     /** The bank account to copy onto the invoice (an existing payment method), or null. */
@@ -62,7 +64,10 @@ export function assembleDraft(spec: DraftSpec, context: DraftContext): InvoiceBo
   const terms = spec.payment?.dueDate ? deriveTerms(spec.date, spec.payment.dueDate) : null;
   const naturaTexts: InvoiceData["naturaTexts"] = {};
   for (const line of spec.lines) {
-    if (line.natura) naturaTexts[line.natura] = NATURA_TEXTS[line.natura].text;
+    if (line.natura) {
+      naturaTexts[line.natura] =
+        spec.naturaTexts?.[line.natura]?.trim() || NATURA_TEXTS[line.natura].text;
+    }
   }
   return {
     documentType: spec.documentType,

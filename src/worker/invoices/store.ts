@@ -23,7 +23,7 @@ import {
 } from "../../shared/invoice-filters";
 import type { InvoiceState, PaymentState } from "../../shared/invoice-state";
 import { INVOICE_STATES } from "../../shared/invoice-state";
-import { resolveImportedNumber } from "../../shared/numbering";
+import { formatInvoiceNumber, resolveImportedNumber } from "../../shared/numbering";
 import { makeError } from "../problem";
 
 interface InvoiceRow {
@@ -279,6 +279,14 @@ async function summarize(
       .first();
     if (!higher) releasable.add(row.id);
   }
+  // The number asked for on an unsent invoice is shown as it will be printed.
+  const affixes = new Map<string, { prefix: string | null; suffix: string | null }>();
+  if (shown.some((row) => row.number_raw === null && row.requested_number_int !== null)) {
+    const { results: series } = await db
+      .prepare("SELECT id, prefix, suffix FROM numbering_series")
+      .all<{ id: string; prefix: string | null; suffix: string | null }>();
+    for (const entry of series) affixes.set(entry.id, entry);
+  }
   return shown.map((row) => ({
     id: row.id,
     source: row.source,
@@ -287,6 +295,16 @@ async function summarize(
     paymentFlag: effectivePayment(row, today),
     clientName: row.client_name,
     number: row.number_raw,
+    requestedNumber:
+      row.number_raw === null && row.requested_number_int !== null
+        ? formatInvoiceNumber(
+            (row.series_id ? affixes.get(row.series_id) : undefined) ?? {
+              prefix: null,
+              suffix: null,
+            },
+            row.requested_number_int,
+          )
+        : null,
     year: row.year,
     issueDate: row.issue_date,
     invoiceDate: row.planned_date,

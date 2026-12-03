@@ -87,6 +87,18 @@ function mapRitenuta(document: ReceivedDocument): RitenutaDefaults | null {
   return { type, rateBp, baseBp, causale };
 }
 
+/** The legal reference the file wrote for each natura of its VAT summary (blank ones left out). */
+function mapNaturaTexts(document: ReceivedDocument): NonNullable<XmlDraft["naturaTexts"]> {
+  const texts: NonNullable<XmlDraft["naturaTexts"]> = {};
+  for (const item of document.vatSummary) {
+    const natura = NATURA_CODES.find((code) => code === item.natura);
+    const reference = item.reference?.trim();
+    if (natura && reference && texts[natura] === undefined)
+      texts[natura] = reference.slice(0, 1000);
+  }
+  return texts;
+}
+
 /** Notes of the invoice: the `Causale` elements, without the natura legal texts the XML adds itself. */
 function mapNote(document: ReceivedDocument): string {
   const legal = new Set(Object.values(NATURA_TEXTS).map((entry) => entry.text));
@@ -142,6 +154,7 @@ export function xmlDraftFromInvoice(
     ritenuta: mapRitenuta(document),
     bollo,
     note: mapNote(document),
+    naturaTexts: mapNaturaTexts(document),
     payment: payment
       ? {
           method: payment.method || null,

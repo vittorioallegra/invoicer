@@ -2,6 +2,7 @@ import { z } from "zod";
 import { clientInputSchema } from "./client";
 import { invoiceLineSchema } from "./invoice";
 import { cassaDefaultsSchema, ritenutaDefaultsSchema } from "./tax";
+import { NATURA_CODES } from "./totals";
 
 /**
  * Shapes shared by the import screens (browser) and the import endpoints (Worker). The browser
@@ -142,6 +143,8 @@ export const xmlDraftSchema = z.object({
   ritenuta: ritenutaDefaultsSchema.nullable(),
   bollo: z.enum(["none", "client", "issuer"]),
   note: text(2000),
+  /** The legal reference the file wrote per natura (`RiferimentoNormativo`): kept as it was. */
+  naturaTexts: z.partialRecord(z.enum(NATURA_CODES), text(1000)).optional(),
   payment: z
     .object({
       method: text(4).nullable(),

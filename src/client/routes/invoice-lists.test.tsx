@@ -155,6 +155,27 @@ describe("invoice lists", () => {
     expect(badgeOf("Undated Srl").className).toContain("bg-muted");
   });
 
+  it("shows the number asked for on an unsent invoice, as it will be printed", async () => {
+    serve({
+      to_issue: [
+        summary({
+          id: "a",
+          clientName: "Asked Srl",
+          requestedNumber: "12/CH",
+          invoiceDate: "2099-01-01",
+        }),
+        summary({ id: "b", clientName: "Unnumbered Srl", invoiceDate: "2099-01-01" }),
+      ],
+    });
+    await renderAt("/");
+    const section = await screen.findByRole("region", { name: "To send" });
+    const rowOf = (client: string) =>
+      (within(section).getByText(client).closest("li") as HTMLElement).textContent ?? "";
+    await within(section).findByText("Asked Srl");
+    expect(rowOf("Asked Srl")).toContain("No. 12/CH");
+    expect(rowOf("Unnumbered Srl")).not.toContain("No.");
+  });
+
   it("calls the nav item Invoices and lists every invoice with its status and payment status", async () => {
     serve({
       all: [

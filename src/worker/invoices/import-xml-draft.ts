@@ -43,6 +43,7 @@ export async function importXmlDraft(
               ritenuta: draft.ritenuta,
               bollo: draft.bollo,
               note: draft.note,
+              naturaTexts: draft.naturaTexts,
               payment: draft.payment
                 ? {
                     method,

@@ -43,6 +43,22 @@ describe("xmlDraftFromInvoice", () => {
     ]);
   });
 
+  it("keeps the legal reference the file wrote for each natura", () => {
+    const xml = testXml({
+      lines: testLine(1, "Servizi", "100.00", { rate: "0.00", natura: "N2.1" }),
+    }).replace(
+      /<DatiRiepilogo>.*<\/DatiRiepilogo>/,
+      "<DatiRiepilogo><AliquotaIVA>0.00</AliquotaIVA><Natura>N2.1</Natura><ImponibileImporto>100.00</ImponibileImporto><Imposta>0.00</Imposta><RiferimentoNormativo>Testo scritto dal file</RiferimentoNormativo></DatiRiepilogo>",
+    );
+    expect(draftOf(xml)?.naturaTexts).toEqual({ "N2.1": "Testo scritto dal file" });
+    // Without a reference the draft has none, and the invoice falls back to the standard text.
+    expect(
+      draftOf(
+        testXml({ lines: testLine(1, "Servizi", "100.00", { rate: "0.00", natura: "N2.1" }) }),
+      )?.naturaTexts,
+    ).toEqual({});
+  });
+
   it("folds a line discount into the unit price so the total is kept", () => {
     const draft = draftOf(
       testXml({
