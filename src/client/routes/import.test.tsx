@@ -219,6 +219,7 @@ describe("imported invoice", () => {
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "Edit",
+      "Duplicate",
       "Undo payment",
       "Download original",
     ]);

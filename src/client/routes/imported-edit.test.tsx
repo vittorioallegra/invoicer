@@ -107,6 +107,12 @@ function serve(onPut?: (body: Record<string, unknown>) => unknown) {
     if (path === "/api/onboarding") {
       return { checklist: [], complete: true, send: { ready: true, reasons: [] }, pecTest: null };
     }
+    if (path === "/api/invoices" && init?.method === "POST") {
+      return { invoice: { ...invoice, id: "new1", source: "app", state: "draft" } };
+    }
+    if (path === "/api/invoices/new1") {
+      return { invoice: { ...invoice, id: "new1", source: "app", state: "draft" } };
+    }
     if (path === "/api/invoices/i1" && init?.method === "PUT") {
       const result = onPut?.(JSON.parse(init.body ?? "{}"));
       if (result instanceof Error) throw result;
@@ -166,7 +172,33 @@ describe("imported invoice, never edited", () => {
     expect(screen.getByText("Imported")).toBeTruthy();
     noSendActions();
     await openActions();
-    expect(menu()).toEqual(["Edit", "Undo payment", "Download original"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment", "Download original"]);
+  });
+
+  it("copies the content of the file as a new draft, without number or date", async () => {
+    serve();
+    await renderAt("/invoices/i1");
+    await screen.findByText("Customer");
+    await openActions();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("menuitem", { name: "Duplicate" }).getAttribute("aria-disabled"),
+      ).not.toBe("true"),
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    await waitFor(() =>
+      expect(
+        mocks.api.mock.calls.some(
+          ([path, init]) => path === "/api/invoices" && init?.method === "POST",
+        ),
+      ).toBe(true),
+    );
+    const call = mocks.api.mock.calls.find(
+      ([path, init]) => path === "/api/invoices" && init?.method === "POST",
+    );
+    const body = JSON.parse(call?.[1].body);
+    expect(body).toMatchObject({ clientId: "c1", requestedNumber: null, invoiceDate: null });
+    expect(body.lines[0].description).toBe("DESCRIZIONE DELLA FORNITURA");
   });
 
   it("opens the editor on the lines of the XML, with the invoice's own client, number and date, and no way to send", async () => {
@@ -229,7 +261,7 @@ describe("imported invoice, never edited", () => {
     // Back on the standard view of the edited invoice.
     expect(await screen.findByText("Saved.")).toBeTruthy();
     await openActions();
-    expect(menu()).toEqual(["Edit", "Undo payment", "Download original"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment", "Download original"]);
   });
 
   it("goes back to the file view on Cancel", async () => {
@@ -250,7 +282,7 @@ describe("imported invoice, never edited", () => {
     await renderAt("/invoices/i1");
     await screen.findByText(/only its number, date, customer and total were imported/);
     await openActions();
-    expect(menu()).toEqual(["Edit", "Undo payment"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(((await screen.findByLabelText("Unit price")) as HTMLInputElement).value).toBe("610,00");
     expect(screen.getByText(/The invoice has no original file: one line/)).toBeTruthy();
@@ -298,7 +330,7 @@ describe("imported invoice, edited", () => {
     expect(mocks.apiFile).not.toHaveBeenCalled();
     noSendActions();
     await openActions();
-    expect(menu()).toEqual(["Edit", "Undo payment", "Download original"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment", "Download original"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Download original" }));
     expect(mocks.downloadUrl).toHaveBeenCalledWith("/api/invoices/i1/original");
   });

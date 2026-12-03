@@ -260,13 +260,7 @@ describe("PUT /api/invoices/:id on an imported invoice", () => {
     const id = await importXml({ number: "51", date: "2020-04-04" });
     await put(id, editBody({ number: "51", invoiceDate: "2020-04-04" }));
     const post = (path: string) => owner.json(`/api/invoices/${id}${path}`, { body: {} });
-    for (const path of [
-      "/reserve-number",
-      "/release-number",
-      "/reissue",
-      "/duplicate",
-      "/credit-note",
-    ]) {
+    for (const path of ["/reserve-number", "/release-number", "/reissue", "/credit-note"]) {
       expect((await post(path)).status, path).toBe(409);
     }
     expect((await owner.json(`/api/invoices/${id}`, { method: "DELETE" })).status).toBe(409);
@@ -281,6 +275,28 @@ describe("PUT /api/invoices/:id on an imported invoice", () => {
     expect(reserve.body).toMatchObject({ detail: "imported_invoice_never_sent" });
     const row = await frozen(id);
     expect(row).toMatchObject({ state: "delivered", source: "imported" });
+  });
+
+  it("copies an edited import as a new draft, and refuses an unedited one (the browser copies it)", async () => {
+    const unedited = await importXml({ number: "52", date: "2020-04-05" });
+    expect((await owner.json(`/api/invoices/${unedited}/duplicate`, { body: {} })).status).toBe(
+      409,
+    );
+    const id = await importXml({ number: "53", date: "2020-04-06" });
+    await put(id, editBody({ number: "53", invoiceDate: "2020-04-06" }));
+    const copy = await owner.json<{ invoice: InvoiceRecord }>(`/api/invoices/${id}/duplicate`, {
+      body: {},
+    });
+    expect(copy.status).toBe(201);
+    expect(copy.body.invoice).toMatchObject({
+      source: "app",
+      state: "draft",
+      number: null,
+      issueDate: null,
+      paymentFlag: "unpaid",
+    });
+    expect(copy.body.invoice.lines.length).toBeGreaterThan(0);
+    expect(copy.body.invoice.id).not.toBe(id);
   });
 
   it("still takes the paid flag", async () => {

@@ -19,6 +19,7 @@ import {
   type InvoiceRecord,
   invoiceIssuableSchema,
   invoiceMetaSchema,
+  isEditedImport,
   issueMap,
   parseInvoiceDraft,
 } from "../../shared/invoice";
@@ -279,7 +280,11 @@ invoices.get("/:id/original", async (c) => {
 /** A new draft with the content of this invoice (no number, no dates, unpaid). */
 invoices.post("/:id/duplicate", async (c) => {
   const source = await requireInvoice(c.env.DB, c.req.param("id"));
-  if (source.source === "imported") throw makeError("conflict", "imported_invoice_readonly");
+  // An imported invoice can be copied once it has stored lines (an unedited one is copied by the
+  // browser from its original file); a credit note has nothing to be linked to.
+  if (source.source === "imported" && (!isEditedImport(source) || source.documentType === "TD04")) {
+    throw makeError("conflict", "imported_invoice_readonly");
+  }
   const id = await createInvoice(c.env.DB, recordToBody(source));
   return c.json({ invoice: await requireInvoice(c.env.DB, id) }, 201);
 });

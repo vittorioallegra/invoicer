@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Download, Ellipsis, Pencil } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { CircleCheck, CircleX, Copy, Download, Ellipsis, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { romeDateTime } from "../../shared/cron";
@@ -16,8 +17,11 @@ import { loadOriginal } from "../import/original";
 import { INVOICE_LIST_BACK } from "../lib/back-links";
 import { clientsQuery } from "../lib/clients-api";
 import { downloadUrl } from "../lib/invoice-download";
+import { draftBody } from "../lib/invoice-form";
+import { createInvoice } from "../lib/invoices-api";
 import { useOnline } from "../lib/online";
 import { paymentMethodsQuery } from "../lib/settings-api";
+import { OPEN_IN_EDIT } from "./invoice-editor";
 
 /**
  * A historic issued invoice that was never edited: the readable view of the file it was read from
@@ -44,6 +48,19 @@ export function ImportedInvoicePage({
     enabled: record.hasOriginal,
     queryFn: () => loadOriginal(`/api/invoices/${record.id}/original`, "invoice.xml", "import"),
   });
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // A copy of the file's content as a new draft: no number, no date, unpaid. Built here from the
+  // original (the Worker never reads invoice files), like the starting form of Edit.
+  const duplicate = useMutation({
+    mutationFn: (seed: ImportedSeed) =>
+      createInvoice(draftBody({ ...seed.form, requestedNumber: "", invoiceDate: "" })),
+    onSuccess: async ({ invoice }) => {
+      await queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      OPEN_IN_EDIT.add(invoice.id);
+      void navigate({ to: "/invoices/$invoiceId", params: { invoiceId: invoice.id } });
+    },
+  });
   const paid = record.paymentFlag === "paid";
   const loaded = file.data;
   const credit = record.documentType === "TD04";
@@ -67,6 +84,20 @@ export function ImportedInvoicePage({
     },
   ];
   if (!credit) {
+    items.push({
+      key: "duplicate",
+      label: t("invoice.actions.duplicate"),
+      icon: <Copy aria-hidden />,
+      disabled: !ready || !online || duplicate.isPending,
+      reason: online ? undefined : t("offline.reason"),
+      onSelect: () => {
+        if (!clients.data || !accounts.data) return;
+        const original = record.hasOriginal ? (loaded ?? "unreadable") : null;
+        duplicate.mutate(
+          seedImportedForm(record, clients.data.clients, accounts.data.paymentMethods, original),
+        );
+      },
+    });
     items.push({
       key: "payment",
       label: t(paid ? "invoice.paid.undo" : "invoice.paid.record"),

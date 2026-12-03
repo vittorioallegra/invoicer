@@ -123,7 +123,7 @@ import { renderPreviewPdf, renderPreviewXml } from "../pdf/generate";
 /** Select value for payment details that match no current account. */
 const SNAPSHOT = "__snapshot__";
 /** Invoices just duplicated: they open straight in edit mode, once (read when the page mounts). */
-const OPEN_IN_EDIT = new Set<string>();
+export const OPEN_IN_EDIT = new Set<string>();
 
 /**
  * What an imported invoice that was never edited starts from: the form built in the browser from
@@ -739,7 +739,8 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
       });
     }
   }
-  if (record && !imported) {
+  // An imported invoice can be copied once edited (a credit note has nothing to be linked to).
+  if (record && !(imported && record.documentType === "TD04")) {
     menuItems.push({
       key: "duplicate",
       label: t("invoice.actions.duplicate"),
