@@ -15,9 +15,9 @@ import {
   SendFlowError,
   type SendStep,
 } from "../lib/send-flow";
+import { cn } from "../lib/utils";
 import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
-import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Sheet } from "./ui/sheet";
 
@@ -200,46 +200,52 @@ export function SendSheet({
       {error ? <SendError error={error} /> : null}
 
       {!busy ? (
-        <>
+        // The code field takes the place of the passkey button and the code button the place of
+        // "Use authenticator code", so nothing moves when the owner switches.
+        <div className="mt-4 flex flex-col gap-2">
           {useTotp ? (
-            <Field label={t("send.totp")} hint={t("send.totpHint")}>
-              {(c) => (
-                <Input
-                  {...c}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={totp}
-                  onChange={(event) => setTotp(event.target.value.replace(/\D/g, ""))}
-                />
-              )}
-            </Field>
-          ) : null}
-          <div className="mt-4 flex flex-col gap-2">
-            {useTotp ? (
-              <Button onClick={() => run.mutate()} disabled={!/^\d{6}$/.test(totp)}>
-                {t(finalizing ? "finalize.confirmTotp" : "send.confirmTotp")}
-              </Button>
-            ) : (
-              <>
-                <Button onClick={() => run.mutate()}>
-                  {t(finalizing ? "finalize.confirm" : "send.confirm")}
-                </Button>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
-                  <span className="h-px flex-1 bg-border" />
-                  {t("send.or")}
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-                <Button variant="secondary" onClick={() => setUseTotp(true)}>
-                  {t("send.useTotp")}
-                </Button>
-              </>
-            )}
-            <Button variant="ghost" className="mt-2" onClick={() => onOpenChange(false)}>
-              {t("common.cancel")}
+            <Input
+              aria-label={t("send.totp")}
+              placeholder={t("send.totpHint")}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              autoFocus
+              value={totp}
+              onChange={(event) => setTotp(event.target.value.replace(/\D/g, ""))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && /^\d{6}$/.test(totp)) run.mutate();
+              }}
+            />
+          ) : (
+            <Button onClick={() => run.mutate()}>
+              {t(finalizing ? "finalize.confirm" : "send.confirm")}
             </Button>
+          )}
+          <div
+            className={cn(
+              "flex items-center gap-3 text-xs text-muted-foreground",
+              useTotp && "invisible",
+            )}
+            aria-hidden
+          >
+            <span className="h-px flex-1 bg-border" />
+            {t("send.or")}
+            <span className="h-px flex-1 bg-border" />
           </div>
-        </>
+          {useTotp ? (
+            <Button onClick={() => run.mutate()} disabled={!/^\d{6}$/.test(totp)}>
+              {t(finalizing ? "finalize.confirmTotp" : "send.confirmTotp")}
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={() => setUseTotp(true)}>
+              {t("send.useTotp")}
+            </Button>
+          )}
+          <Button variant="ghost" className="mt-2" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+        </div>
       ) : null}
     </Sheet>
   );
