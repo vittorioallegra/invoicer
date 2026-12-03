@@ -125,7 +125,7 @@ test("flow: rejected by the SdI, fixed and resent with a new file name, then del
   await expect(page.getByText("SdI error 00311").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Fix & resend" }).click();
-  await page.getByRole("button", { name: "Finalize and send with passkey" }).click();
+  await page.getByRole("button", { name: "Finalize with passkey" }).click();
   await expect(page.getByText("Sent", { exact: true })).toBeVisible();
   const secondFile = await latestFileName(page, id);
   expect(secondFile).not.toBe(firstFile);

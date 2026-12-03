@@ -286,7 +286,7 @@ function dialogHas(dialog: HTMLElement, message: string | RegExp) {
 /** Attempts a Finalize from view mode and returns the dialog with its problem list. */
 async function attemptFinalize() {
   fireEvent.click(await screen.findByRole("button", { name: "Finalize" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Finalize and send with passkey" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Finalize with passkey" }));
   const dialog = await screen.findByRole("dialog");
   expect(await within(dialog).findByText(/cannot be finalised yet/)).toBeTruthy();
   return dialog;
@@ -819,10 +819,10 @@ describe("Invoice editor", () => {
     await loaded();
     expect(screen.getByText(/instead of sending it by PEC/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
-    expect((await screen.findByText(/the app does not send it/)).textContent).toContain(
+    expect((await screen.findByText(/exported as XML/)).textContent).toContain(
       "Agenzia delle Entrate website",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finalize with passkey" }));
     await waitFor(() => expect(mocks.runSend).toHaveBeenCalled());
     expect(mocks.runSend.mock.calls[0]?.[0]).toBe("i1");
     expect(mocks.runSend.mock.calls[0]?.[2]).toBe("manual");
@@ -836,7 +836,7 @@ describe("Invoice editor", () => {
     await renderEditor("/invoices/i1");
     await loaded();
     fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Finalize" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Finalize with passkey" }));
     const link = await screen.findByRole("link", { name: "The company details are not complete." });
     expect(link.getAttribute("href")).toBe("/settings/profile");
     expect(mocks.runSend).not.toHaveBeenCalled();
@@ -1268,8 +1268,8 @@ describe("Invoice editor", () => {
     await loaded();
     fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
     // The dialog says what is checked and what happens next.
-    expect(await screen.findByText(/numbered, finalised and sent to the SdI/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Finalize and send with passkey" }));
+    expect(await screen.findByText(/finalised and sent to the SdI/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Finalize with passkey" }));
     const problem = await screen.findByRole("button", { name: "Client" });
     expect(screen.getByText(/cannot be finalised yet/)).toBeTruthy();
     expect(mocks.runSend).not.toHaveBeenCalled();
@@ -1292,7 +1292,7 @@ describe("Invoice editor", () => {
     type("Description", "Consulting, edited");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(await screen.findByRole("button", { name: "Finalize" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Finalize and send with passkey" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Finalize with passkey" }));
     await waitFor(() => expect(mocks.runSend).toHaveBeenCalled());
     const puts = mocks.api.mock.calls.filter(
       ([path, init]) => path === "/api/invoices/i1" && init?.method === "PUT",
@@ -1858,7 +1858,7 @@ describe("Invoice editor, number on the invoice", () => {
     await renderEditor("/invoices/i1");
     await loaded();
     fireEvent.click(await screen.findByRole("button", { name: "Finalize" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Finalize and send with passkey" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Finalize with passkey" }));
     proposal = 10;
     expect(
       await screen.findByText("That number is no longer free. The next free number is 10."),

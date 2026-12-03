@@ -54,13 +54,13 @@ describe("SendSheet review text", () => {
 });
 
 describe("SendSheet as the Finalize dialog", () => {
-  it("explains the checks and, on the manual channel, that the app does not send it", async () => {
+  it("explains the checks and, on the manual channel, that the XML is uploaded on the Agenzia delle Entrate website", async () => {
     await show("", "manual", { preflight: async () => ({ ok: false, problems: [] }) });
     expect(screen.getByText("Finalize invoice")).toBeTruthy();
-    const text = screen.getByText(/The invoice is checked first/).textContent ?? "";
+    const text = screen.getByText(/The invoice will be checked/).textContent ?? "";
     expect(text).toContain("Agenzia delle Entrate website");
-    expect(text).toContain("the app does not send it");
-    expect(screen.getByRole("button", { name: "Finalize" })).toBeTruthy();
+    expect(text).toContain("exported as XML");
+    expect(screen.getByRole("button", { name: "Finalize with passkey" })).toBeTruthy();
   });
 
   it("lists the problems and does nothing else when a check fails", async () => {
@@ -79,7 +79,7 @@ describe("SendSheet as the Finalize dialog", () => {
       }),
     );
     await show("", "pec", { preflight });
-    fireEvent.click(screen.getByRole("button", { name: "Finalize and send with passkey" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finalize with passkey" }));
     expect(await screen.findByText(/cannot be finalised yet/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Line 1: VAT" })).toBeTruthy();
     expect(runSendFlow).not.toHaveBeenCalled();
@@ -115,7 +115,7 @@ describe("SendSheet as the Finalize dialog", () => {
       </I18nextProvider>
     );
     const { rerender } = render(sheet(true));
-    fireEvent.click(screen.getByRole("button", { name: "Finalize and send with passkey" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finalize with passkey" }));
     expect(await screen.findByText(/already issued on 3 Nov 2026/)).toBeTruthy();
     rerender(sheet(false));
     rerender(sheet(true));
@@ -126,7 +126,7 @@ describe("SendSheet as the Finalize dialog", () => {
     vi.mocked(runSendFlow).mockResolvedValue({ messageId: "m1", fileName: "IT1_00001.xml" });
     const onSent = vi.fn();
     await show("", "manual", { preflight: async () => ({ ok: true, invoiceId: "new1" }), onSent });
-    fireEvent.click(screen.getByRole("button", { name: "Finalize" }));
+    fireEvent.click(screen.getByRole("button", { name: "Finalize with passkey" }));
     await waitFor(() => expect(onSent).toHaveBeenCalledWith("new1"));
     expect(vi.mocked(runSendFlow).mock.calls.at(-1)?.[0]).toBe("new1");
     expect(vi.mocked(runSendFlow).mock.calls.at(-1)?.[2]).toBe("manual");

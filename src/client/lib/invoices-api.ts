@@ -128,6 +128,8 @@ export const sendInvoice = (id: string, answer: unknown) =>
   send<{ messageId: string; fileName: string; to: string }>("POST", `/api/invoices/${id}/send`, {
     answer,
   });
+export const manualAuthorize = (id: string, answer: unknown) =>
+  send<{ method: "passkey" | "totp" }>("POST", `/api/invoices/${id}/manual/authorize`, { answer });
 export const manualHandedOver = (id: string) =>
   send<{ ok: true }>("POST", `/api/invoices/${id}/manual/handed-over`, {});
 export const manualDelivered = (id: string) =>

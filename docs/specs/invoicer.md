@@ -242,7 +242,7 @@ settle the open ones):
   focuses its field, or a link to the company details) and nothing is saved, numbered or sent.
   When all pass, what is on screen is saved, then the send flow runs (reserve the number, build
   and store XML and PDF, passkey or authenticator code, send). The channel is the PEC when it is
-  ready; otherwise the invoice is numbered and finalised, the XML is stored for the owner to upload on
+  ready; otherwise the invoice is numbered and finalised (with the same passkey or code proof as a send, `POST /api/invoices/:id/manual/authorize`; a cancelled or refused proof returns it to a draft), the XML is stored for the owner to upload on
   the Agenzia delle Entrate website (it is in the "⋯" menu) and the app sends nothing. Back on the
   invoice page the owner presses "Sent" (state `sent`; the
   courtesy email is queued at that moment, there being no SdI receipt to wait for) or "Edit" when

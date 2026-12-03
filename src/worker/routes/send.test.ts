@@ -538,6 +538,22 @@ describe("sending without the PEC (upload on the Agenzia delle Entrate website)"
     );
   });
 
+  it("finalizing without the PEC needs the same proof as a send, and sends nothing", async () => {
+    const a = await reserved();
+    const hash = await sha256(a.xml);
+    const manualAuthorize = (answerBody: unknown) =>
+      owner.json(`/api/invoices/${a.id}/manual/authorize`, { body: { answer: answerBody } });
+    expect((await manualAuthorize({ challengeId: "nope" })).status).toBe(403);
+    // A challenge bound to another XML hash is refused too.
+    expect((await manualAuthorize(await answer(a.id, "0".repeat(64)))).status).toBe(403);
+    const good = await answer(a.id, hash);
+    expect((await manualAuthorize(good)).status).toBe(200);
+    // The answer is single-use.
+    expect((await manualAuthorize(good)).status).toBe(403);
+    expect(created).toBe(0);
+    expect(await outcomeRow(a.id)).toMatchObject({ outcome: "none", state: "sending" });
+  });
+
   it("takes an invoice that was not handed over back to a draft, and refuses once it is sent", async () => {
     const a = await reserved();
     const reopened = await owner.json<{

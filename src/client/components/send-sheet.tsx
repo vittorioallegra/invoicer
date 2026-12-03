@@ -19,7 +19,7 @@ import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
 import { Field } from "./ui/field";
 import { Input } from "./ui/input";
-import { Sheet, SheetFooter } from "./ui/sheet";
+import { Sheet } from "./ui/sheet";
 
 /** What `preflight` of a finalize sheet decides: stop with the problems, or go on with the invoice. */
 export type Preflight =
@@ -199,19 +199,7 @@ export function SendSheet({
 
       {error ? <SendError error={error} /> : null}
 
-      {!busy && manual ? (
-        <>
-          <p className="text-sm text-muted-foreground">{t("finalize.manualNote")}</p>
-          <SheetFooter>
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button onClick={() => run.mutate()}>{t("finalize.confirmManual")}</Button>
-          </SheetFooter>
-        </>
-      ) : null}
-
-      {!busy && !manual ? (
+      {!busy ? (
         <>
           {useTotp ? (
             <Field label={t("send.totp")} hint={t("send.totpHint")} className="max-w-xs">
@@ -227,30 +215,35 @@ export function SendSheet({
               )}
             </Field>
           ) : null}
-          <div className="flex flex-col items-start gap-1">
-            <p className="text-sm text-muted-foreground">
-              {t(finalizing ? "finalize.confirmNote" : "send.confirmNote")}
-            </p>
-            <Button variant="ghost" onClick={() => setUseTotp(!useTotp)}>
-              {t(useTotp ? "send.usePasskey" : "send.useTotp")}
-            </Button>
-          </div>
-          <SheetFooter>
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
+          <div className="flex flex-col gap-2">
+            {useTotp ? (
+              <>
+                <Button onClick={() => run.mutate()} disabled={!/^\d{6}$/.test(totp)}>
+                  {t(finalizing ? "finalize.confirmTotp" : "send.confirmTotp")}
+                </Button>
+                <Button variant="secondary" onClick={() => setUseTotp(false)}>
+                  {t("send.usePasskey")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button onClick={() => run.mutate()}>
+                  {t(finalizing ? "finalize.confirm" : "send.confirm")}
+                </Button>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
+                  <span className="h-px flex-1 bg-border" />
+                  {t("send.or")}
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+                <Button variant="secondary" onClick={() => setUseTotp(true)}>
+                  {t("send.useTotp")}
+                </Button>
+              </>
+            )}
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
-            <Button onClick={() => run.mutate()} disabled={useTotp && !/^\d{6}$/.test(totp)}>
-              {t(
-                finalizing
-                  ? useTotp
-                    ? "finalize.confirmTotp"
-                    : "finalize.confirm"
-                  : useTotp
-                    ? "send.confirmTotp"
-                    : "send.confirm",
-              )}
-            </Button>
-          </SheetFooter>
+          </div>
         </>
       ) : null}
     </Sheet>

@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   challenge: vi.fn(),
   send: vi.fn(),
+  manualAuthorize: vi.fn(),
+  reopen: vi.fn(),
   calls: [] as string[],
 }));
 
@@ -31,6 +33,8 @@ vi.mock("./invoices-api", () => ({
   uploadXml: mocks.upload,
   requestSendChallenge: mocks.challenge,
   sendInvoice: mocks.send,
+  manualAuthorize: mocks.manualAuthorize,
+  reopenInvoice: mocks.reopen,
 }));
 
 import { numberingYear, provisionalNumberFor, runSendFlow, type SendFlowError } from "./send-flow";
@@ -195,14 +199,27 @@ describe("browser send flow", () => {
     expect(final).toContain("<Numero>CH-2/A</Numero>");
   });
 
-  it("manual channel reserves, builds and stores the files, then stops before any authorization", async () => {
+  it("manual channel reserves, builds and stores the files, then asks for the passkey but sends nothing", async () => {
     const steps: string[] = [];
-    const result = await runSendFlow("inv-1", { onStep: (s) => steps.push(s) }, "manual");
+    mocks.manualAuthorize.mockResolvedValue({ method: "passkey" });
+    const result = await runSendFlow("inv-1", { ...hooks, onStep: (s) => steps.push(s) }, "manual");
     expect(result).toEqual({ messageId: null, fileName: "IT12345678903_00007.xml" });
-    expect(steps).toEqual(["validate", "reserve", "build", "upload"]);
-    expect(mocks.calls).toEqual(["reserve", "pdf", "upload"]);
-    expect(mocks.challenge).not.toHaveBeenCalled();
+    expect(steps).toEqual(["validate", "reserve", "build", "upload", "authorize"]);
+    expect(mocks.calls).toEqual(["reserve", "pdf", "upload", "challenge"]);
+    expect(mocks.manualAuthorize).toHaveBeenCalledTimes(1);
     expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.reopen).not.toHaveBeenCalled();
+  });
+
+  it("manual channel returns the invoice to a draft when the passkey prompt is cancelled", async () => {
+    mocks.start.mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"));
+    mocks.reopen.mockResolvedValue({});
+    const error = await runSendFlow("inv-1", hooks, "manual").catch(
+      (e: unknown) => e as SendFlowError,
+    );
+    expect(error).toMatchObject({ code: "cancelled" });
+    expect(mocks.manualAuthorize).not.toHaveBeenCalled();
+    expect(mocks.reopen).toHaveBeenCalledWith("inv-1");
   });
 
   it("stops before reserving when the provisional XML fails the XSD", async () => {

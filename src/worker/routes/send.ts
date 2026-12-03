@@ -359,6 +359,32 @@ send.post("/:id/send", async (c) => {
   return c.json({ messageId, fileName: current.fileName, to, method: authorization.method });
 });
 
+/**
+ * Finalizing without the PEC asks for the same proof of presence as a send (passkey or TOTP bound
+ * to the stored XML), so the action cannot be taken by accident; nothing is transmitted.
+ */
+send.post("/:id/manual/authorize", async (c) => {
+  const id = c.req.param("id");
+  const parsed = sendBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) throw makeError("bad_request", validationDetail(parsed.error));
+  const invoice = await loadSendRow(c.env.DB, id);
+  if (invoice.state !== "sending") throw makeError("conflict", "invoice_not_sendable");
+  const current = await currentTransmission(c.env.DB, id);
+  if (current.outcome !== "none" || !current.xmlFileId) {
+    throw makeError("conflict", current.xmlFileId ? "outcome_unknown" : "xml_missing");
+  }
+  const xml = await createD1FileStorage(c.env.DB).get(current.xmlFileId);
+  if (!xml) throw makeError("conflict", "xml_missing");
+  const authorization = await verifySendAuthorization(c.env, c.req.raw, {
+    userId: c.get("userId"),
+    invoiceId: id,
+    xmlSha256: await sha256Hex(xml.content),
+    answer: parsed.data.answer,
+  });
+  if (!authorization.ok) throw sendRefusedError(authorization.reason);
+  return c.json({ method: authorization.method });
+});
+
 /** Manual AdE channel: the owner uploaded the exported XML/PDF to the portal by hand. */
 send.post("/:id/manual/handed-over", async (c) => {
   const id = c.req.param("id");

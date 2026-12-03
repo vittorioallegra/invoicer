@@ -13,9 +13,11 @@ import { formatInvoiceNumber } from "../../shared/numbering";
 import { generateAndStoreInvoicePdf } from "../pdf/generate";
 import { api } from "./api";
 import {
+  manualAuthorize,
   newAttempt,
   nextNumberQuery,
   releaseNumber,
+  reopenInvoice,
   requestSendChallenge,
   reserveNumber,
   sendInvoice,
@@ -29,11 +31,18 @@ export const SEND_STEPS = ["validate", "reserve", "build", "upload", "authorize"
 export type SendStep = (typeof SEND_STEPS)[number];
 
 /**
- * The manual AdE channel stops after the files are stored: nothing is transmitted by the app, so
- * there is no send authorization; the owner downloads the files, uploads them on the portal and
- * confirms the hand-over on the invoice page.
+ * The manual AdE channel stops after the files are stored and the owner proved their presence
+ * (the same passkey/code as a send, so finalizing is never an accident): nothing is transmitted by
+ * the app; the owner downloads the files, uploads them on the portal and confirms the hand-over
+ * on the invoice page.
  */
-export const MANUAL_STEPS: readonly SendStep[] = ["validate", "reserve", "build", "upload"];
+export const MANUAL_STEPS: readonly SendStep[] = [
+  "validate",
+  "reserve",
+  "build",
+  "upload",
+  "authorize",
+];
 export type SendChannel = "pec" | "manual";
 
 export type SendFlowErrorCode =
@@ -245,9 +254,30 @@ export async function runSendFlow(
   const { file } = await uploadXml(invoiceId, bytes);
   if (file.sha256 !== localHash) throw new SendFlowError("build_failed", { step: "upload" });
 
-  if (channel === "manual") return { messageId: null, fileName };
-
   step("authorize");
+  if (!hooks.chooseAuthorization) throw new SendFlowError("build_failed", { step: "authorize" });
+  if (channel === "manual") {
+    try {
+      await manualAuthorize(invoiceId, await askAuthorization(invoiceId, localHash, hooks));
+    } catch (error) {
+      // Nothing was approved: give the number back and return the invoice to a draft.
+      if (fresh) await reopenInvoice(invoiceId).catch(() => undefined);
+      throw error;
+    }
+    return { messageId: null, fileName };
+  }
+  const answer = await askAuthorization(invoiceId, localHash, hooks);
+  step("send");
+  const result = await sendInvoice(invoiceId, answer);
+  return { messageId: result.messageId, fileName: result.fileName };
+}
+
+/** The challenge for this exact XML and the owner's answer to it (passkey prompt or TOTP). */
+async function askAuthorization(
+  invoiceId: string,
+  localHash: string,
+  hooks: SendFlowHooks,
+): Promise<Record<string, unknown>> {
   if (!hooks.chooseAuthorization) throw new SendFlowError("build_failed", { step: "authorize" });
   const challenge = await requestSendChallenge(invoiceId, localHash);
   const choice = await hooks.chooseAuthorization({
@@ -267,8 +297,5 @@ export async function runSendFlow(
       throw new SendFlowError("cancelled", { step: "authorize" });
     }
   }
-
-  step("send");
-  const result = await sendInvoice(invoiceId, answer);
-  return { messageId: result.messageId, fileName: result.fileName };
+  return answer;
 }

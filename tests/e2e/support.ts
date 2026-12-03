@@ -134,7 +134,7 @@ export async function saveInvoice(page: Page, description: string): Promise<stri
 /** Finalize with the passkey (the virtual authenticator answers the prompt). */
 export async function finalizeWithPasskey(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Finalize" }).click();
-  await page.getByRole("button", { name: "Finalize and send with passkey" }).click();
+  await page.getByRole("button", { name: "Finalize with passkey" }).click();
   await expect(page.getByText("Sent", { exact: true })).toBeVisible();
 }
 
