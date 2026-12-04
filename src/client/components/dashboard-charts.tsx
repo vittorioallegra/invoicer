@@ -1,3 +1,4 @@
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatMoney, type UiLocale } from "../../shared/format";
@@ -110,7 +111,12 @@ function MonthBand({ picker }: { picker: MonthPicker }) {
   );
 }
 
-/** The values of the shown month, or the hint while none is. */
+/**
+ * The values of the shown month, or the hint while none is: two lines, one per year, with the month
+ * after the first year. Years share the first column and the amounts the last, right-aligned so they compare
+ * at a glance (a long amount never wraps), with an arrow after this year's when it is above or below
+ * the other year. The height is reserved so the chart does not jump when a month is picked.
+ */
 function MonthReadout({
   month,
   locale,
@@ -127,20 +133,37 @@ function MonthReadout({
 }) {
   const { t } = useTranslation();
   const names = useMonthNames(locale, "long");
+  const previousYear = String(Number(year) - 1);
+  const trend =
+    current === null || current === previous ? null : current > previous ? "up" : "down";
   return (
-    <p aria-live="polite" className="min-h-5 text-sm tabular-nums" data-testid="month-readout">
+    <div aria-live="polite" className="min-h-10 text-sm tabular-nums" data-testid="month-readout">
       {month === null ? (
-        <span className="text-muted-foreground">{t("invoice.dashboard.pickMonth")}</span>
+        <p className="text-muted-foreground">{t("invoice.dashboard.pickMonth")}</p>
       ) : (
-        <>
-          <span className="font-medium capitalize">{names[month - 1]}</span>
-          <span className="text-muted-foreground"> · </span>
-          {year}: {current === null ? "—" : formatMoney(current, locale)}
-          <span className="text-muted-foreground"> · </span>
-          {Number(year) - 1}: {formatMoney(previous, locale)}
-        </>
+        <dl className="grid grid-cols-[auto_auto_1fr_1.25rem] items-center gap-x-3">
+          <dt className="text-muted-foreground">{year}</dt>
+          <dt className="font-medium capitalize">{names[month - 1]}</dt>
+          <dd className="text-right">{current === null ? "—" : formatMoney(current, locale)}</dd>
+          <span className="flex justify-center">
+            {trend === "up" ? (
+              <TrendingUp aria-hidden className="size-4 text-success" />
+            ) : trend === "down" ? (
+              <TrendingDown aria-hidden className="size-4 text-danger" />
+            ) : null}
+            {trend ? (
+              <span className="sr-only">
+                {t(trend === "up" ? "invoice.dashboard.trendUp" : "invoice.dashboard.trendDown", {
+                  year: previousYear,
+                })}
+              </span>
+            ) : null}
+          </span>
+          <dt className="text-muted-foreground">{previousYear}</dt>
+          <dd className="col-start-3 text-right">{formatMoney(previous, locale)}</dd>
+        </dl>
       )}
-    </p>
+    </div>
   );
 }
 

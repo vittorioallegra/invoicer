@@ -738,6 +738,8 @@
       "cumulative": "Invoiced since January",
       "noClients": "No invoices this year yet.",
       "pickMonth": "Select a month to see its values",
+      "trendUp": "Above {{year}}",
+      "trendDown": "Below {{year}}",
       "charts": "Trend"
     },
     "view": {

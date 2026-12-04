@@ -65,11 +65,44 @@ describe("interactive charts", () => {
     expect(chart.getAttribute("aria-valuenow")).toBe("0");
   });
 
+  it("puts each year on its own line, the month after the first, with the amounts right-aligned, and an arrow for the trend", async () => {
+    const chart = await renderChart("monthly");
+    tap(chart, 3);
+    const lines = screen.getByTestId("month-readout").querySelectorAll("dt, dd");
+    expect([...lines].map((node) => node.textContent?.replace(/\s/g, " "))).toEqual([
+      "2026",
+      "March",
+      expect.stringMatching(/^€\s?1,000\.00$/),
+      "2025",
+      expect.stringMatching(/^€\s?2,000\.00$/),
+    ]);
+    for (const dd of screen.getByTestId("month-readout").querySelectorAll("dd"))
+      expect(dd.className).toContain("text-right");
+    // This year is below last year's: the arrow says so for screen readers too.
+    expect(screen.getByText("Below 2025")).toBeTruthy();
+    expect(screen.queryByText("Above 2025")).toBeNull();
+    // A month with no value yet, or an equal one, shows no arrow.
+    tap(chart, 6);
+    expect(screen.queryByText(/Above|Below/)).toBeNull();
+  });
+
+  it("shows the upward arrow when this year is above the other", async () => {
+    const i18n = await createI18n("en");
+    const above: MonthlyPoint[] = monthly.map((point) => ({ ...point, currentCents: 300_000 }));
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MonthlyChart monthly={above} year="2026" currentMonth={3} locale="en" label="Chart" />
+      </I18nextProvider>,
+    );
+    tap(screen.getByRole("slider", { name: "Chart" }), 2);
+    expect(screen.getByText("Above 2025")).toBeTruthy();
+  });
+
   it("shows a dash for a month of this year that has no value yet", async () => {
     const chart = await renderChart("monthly");
     tap(chart, 6);
     expect(readout()).toContain("June");
-    expect(readout()).toContain("2026: —");
+    expect(readout()).toContain("—");
     expect(readout()).toMatch(money("2,000.00"));
   });
 
@@ -117,7 +150,7 @@ describe("interactive charts", () => {
     expect(readout()).toMatch(money("3,000.00"));
     expect(readout()).toMatch(money("6,000.00"));
     tap(chart, 12);
-    expect(readout()).toContain("2026: —");
+    expect(readout()).toContain("—");
     expect(readout()).toMatch(money("24,000.00"));
   });
 
