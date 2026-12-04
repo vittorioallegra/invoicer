@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { LoaderCircle } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { romeDateTime } from "../../shared/cron";
 import { formatInvoiceNumber } from "../../shared/numbering";
 import { ClientsImport } from "../components/clients-import";
+import { FilePicker } from "../components/file-picker";
 import { ImportResult } from "../components/import-result";
 import { Page } from "../components/page";
 import { Banner } from "../components/ui/banner";
@@ -32,43 +33,6 @@ export function validateImportSearch(search: Record<string, unknown>): { kind?: 
   if (search.kind === "issued" || search.kind === "received") return { kind: "invoices" };
   const kind = IMPORT_KINDS.find((value) => value === search.kind);
   return kind ? { kind } : {};
-}
-
-function FilePicker({
-  accept,
-  files,
-  onChange,
-  disabled,
-}: {
-  accept: string;
-  files: File[];
-  onChange: (files: File[]) => void;
-  disabled: boolean;
-}) {
-  const { t } = useTranslation();
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor="import-files" className="text-sm font-medium">
-        {t("import.files")}
-      </label>
-      <input
-        id="import-files"
-        ref={input}
-        type="file"
-        multiple
-        accept={accept}
-        disabled={disabled}
-        onChange={(event) => onChange([...(event.target.files ?? [])])}
-        className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-control file:border file:border-border file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-muted"
-      />
-      {files.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("import.selected", { count: files.length })}
-        </p>
-      ) : null}
-    </div>
-  );
 }
 
 function InvoiceImport() {
@@ -161,6 +125,8 @@ function InvoiceImport() {
     >
       <p className="text-sm text-muted-foreground">{t("import.invoices.intro")}</p>
       <FilePicker
+        label={t("import.files")}
+        multiple
         accept=".xml,.p7m,.zip,application/xml,text/xml,application/zip,application/pkcs7-mime"
         files={files}
         onChange={setFiles}

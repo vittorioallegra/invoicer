@@ -1215,6 +1215,9 @@
       "markPaidHint": "Le fatture precedenti di solito sono già saldate. Disattiva per lasciarle non pagate."
     },
     "files": "File",
+    "choose_one": "Scegli file",
+    "choose_other": "Scegli file",
+    "noneChosen": "Nessun file selezionato",
     "selected_one": "{{count}} file selezionato",
     "selected_other": "{{count}} file selezionati",
     "start": "Importa",

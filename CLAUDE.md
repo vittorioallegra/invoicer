@@ -51,6 +51,7 @@ Keep this list in sync with `package.json`. Requires Node 26+ and pnpm (see `pac
 - Invoice editor: Save never validates (`parseInvoiceDraft`; the raw form is kept in `invoices.editor_form`); every check runs in Finalize (`SendSheet` with `preflight`, `lib/finalize-checks.ts`). Every Save button is disabled until the form changed (`useDirty`, `lib/use-dirty.ts`); a page's back link is `Page`'s `back` prop with a constant from `lib/back-links.ts`. The import entry lives only in Settings (no import buttons on the Invoices, Received or Clients pages); `/import` always goes back to Settings.
 - Settings subpages (forms, lists, guides) fill the whole width of the content area (`max-w-4xl` in `app-shell.tsx`): no `max-w-*` on a page's own blocks; only a lone control (the language select) is capped.
 - Import page: the kinds (Invoices, Clients) are tab-style links (`?kind=`), an underlined active tab, not buttons.
+- File chooser: `components/file-picker.tsx` (button on the left, to its right "No file selected", the file name for one file, "N files selected" for several; the native input is hidden and driven by the button).
 - Transient feedback (saved, action failed) goes through `toast()` from `components/ui/toast.tsx`, never a page banner; `Banner` is for persistent page messages.
 - Security: the CSP in `src/shared/csp.ts` must equal `public/_headers` (tested); no inline script or eval (`script-src 'self' 'wasm-unsafe-eval'`: the extra source only lets xmllint-wasm compile),
   `connect-src 'self'`; state-changing `/api/*` calls need a matching `Origin`.

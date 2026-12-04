@@ -13,6 +13,7 @@ import {
 } from "../import/clients-csv";
 import { api } from "../lib/api";
 import { useOnline } from "../lib/online";
+import { FilePicker } from "./file-picker";
 import { ImportResult } from "./import-result";
 import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
@@ -45,6 +46,7 @@ export function ClientsImport() {
   const queryClient = useQueryClient();
   const [csv, setCsv] = useState<ReturnType<typeof parseCsv> | null>(null);
   const [fileName, setFileName] = useState("");
+  const [picked, setPicked] = useState<File[]>([]);
   const [map, setMap] = useState<ColumnMap>({});
   const [readError, setReadError] = useState(false);
   const [results, setResults] = useState<ImportItemResult[] | null>(null);
@@ -98,6 +100,7 @@ export function ClientsImport() {
     setResults(null);
     setCsv(null);
     setFileName("");
+    setPicked([]);
     setMap({});
   };
 
@@ -122,16 +125,15 @@ export function ClientsImport() {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t("import.clients.intro")}</p>
       <div className="flex flex-col gap-2">
-        <label htmlFor="import-files" className="text-sm font-medium">
-          {t("import.csv.file")}
-        </label>
-        <input
-          id="import-files"
-          type="file"
+        <FilePicker
+          label={t("import.csv.file")}
           accept=".csv,text/csv,text/plain"
+          files={picked}
           disabled={run.isPending}
-          onChange={(event) => void choose(event.target.files?.[0])}
-          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-control file:border file:border-border file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-muted"
+          onChange={(chosen) => {
+            setPicked(chosen);
+            void choose(chosen[0]);
+          }}
         />
       </div>
       {readError ? <Banner tone="danger">{t("import.csv.unreadable")}</Banner> : null}

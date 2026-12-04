@@ -1215,6 +1215,9 @@
       "markPaidHint": "Earlier invoices are usually settled. Turn this off to keep them unpaid."
     },
     "files": "Files",
+    "choose_one": "Choose file",
+    "choose_other": "Choose files",
+    "noneChosen": "No file selected",
     "selected_one": "{{count}} file selected",
     "selected_other": "{{count}} files selected",
     "start": "Import",
