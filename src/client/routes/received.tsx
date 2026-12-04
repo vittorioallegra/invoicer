@@ -227,7 +227,7 @@ export function ReceivedPage() {
       ) : null}
       {query.data && all.length > 0 ? (
         <section aria-label={t("received.recap.label")}>
-          <dl className="grid grid-cols-2 gap-3">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Stat label={t("received.recap.received")}>
               {recap.byCurrency.map((row) => (
                 <span key={row.currency} className="mb-2 block last:mb-0">
