@@ -316,21 +316,15 @@ describe("PEC connection test and the send gate", () => {
     expect(res.body).toMatchObject({ ok: true, stages: { quota: "unsupported" } });
   });
 
-  it("reports the SdI address the next send goes to, and whether the SdI assigned it", async () => {
-    type Body = { pec: { sdiAddress: string; sdiAddressAssigned: boolean } };
+  it("reports the SdI address the next send goes to", async () => {
+    type Body = { pec: { sdiAddress: string } };
     const first = (await owner.json<Body>("/api/settings")).body.pec;
-    expect(first).toMatchObject({
-      sdiAddress: "sdi01@pec.fatturapa.it",
-      sdiAddressAssigned: false,
-    });
+    expect(first.sdiAddress).toBe("sdi01@pec.fatturapa.it");
     await env.DB.prepare(
       "INSERT INTO settings (id, sdi_pec_address) VALUES (1, 'sdi57@pec.fatturapa.it') ON CONFLICT(id) DO UPDATE SET sdi_pec_address = 'sdi57@pec.fatturapa.it'",
     ).run();
     const assigned = (await owner.json<Body>("/api/settings")).body.pec;
-    expect(assigned).toMatchObject({
-      sdiAddress: "sdi57@pec.fatturapa.it",
-      sdiAddressAssigned: true,
-    });
+    expect(assigned.sdiAddress).toBe("sdi57@pec.fatturapa.it");
   });
 
   it("stores editable host and port presets, used by the test, with env as fallback", async () => {

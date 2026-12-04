@@ -30,6 +30,9 @@ export function AdeGuidePage() {
 
   return (
     <Page title={t("ade.title")} back={SETTINGS_BACK}>
+      <Banner tone="info" className="max-w-2xl">
+        {t("ade.note")}
+      </Banner>
       <p className="max-w-2xl text-sm text-muted-foreground">{t("ade.intro")}</p>
       <ol className="flex max-w-2xl list-decimal flex-col gap-4 pl-5">
         {STEPS.map((step) => (
@@ -39,9 +42,15 @@ export function AdeGuidePage() {
           </li>
         ))}
       </ol>
-      <Banner tone="info" className="max-w-2xl">
-        {t("ade.note")}
-      </Banner>
+      {query.data ? (
+        <section className="max-w-2xl space-y-1">
+          <h2 className="text-base font-medium">{t("ade.sdiTitle")}</h2>
+          <p className="text-sm text-muted-foreground">{t("ade.sdiHint")}</p>
+          <p className="font-mono text-sm" data-testid="sdi-address">
+            {query.data.pec.sdiAddress}
+          </p>
+        </section>
+      ) : null}
       {query.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
       <Button
         className="w-fit"

@@ -494,7 +494,7 @@ settle the open ones):
   address a SdI message names in its plain text ("Il nuovo indirizzo da utilizzare per inviare le
   prossime fatture [...] e' sdi57@pec.fatturapa.it", also in English), stored in settings: the
   newest notice wins, a message naming none changes nothing. This is NOT the sender of the message:
-  the real receipt came from `sdi01` and named `sdi57`. Shown read-only in Settings, PEC mailbox.
+  the real receipt came from `sdi01` and named `sdi57`. Shown at the end of the AdE guide page.
 - The PDF is generated at send time and stored with the invoice, so the courtesy email can
   be sent later by the server without the browser.
 - SdI outcomes arrive as PEC messages in the mailbox. A cron job every 10 minutes polls it

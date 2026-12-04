@@ -373,6 +373,8 @@
         "body": "Accept the AdE storage service so your invoices are kept as the law requires."
       }
     },
+    "sdiTitle": "SdI address",
+    "sdiHint": "The PEC address of the Exchange System (SdI) the next invoice is sent to.",
     "note": "Invoicer does not do conservazione: the AdE service does.",
     "markDone": "Mark as done",
     "undo": "Mark as not done"
@@ -890,10 +892,6 @@
     "serversSaved": "Servers saved. Run the connection test again.",
     "serversCancelled": "Not saved: the passkey check was cancelled.",
     "serversInvalid": "These servers are not valid. Check the host names and ports.",
-    "sdiTitle": "SdI address",
-    "sdiHint": "The PEC address of the Exchange System (SdI) your invoices are sent to. The SdI names it in its first reply and may change it later; the app follows each notice. Read-only.",
-    "sdiAssigned": "assigned by the SdI",
-    "sdiFirst": "first address, used until the SdI names another",
     "testTitle": "Connection test",
     "testScope": "Logs in to IMAP, opens the inbox read-only, reads the quota if the server has it, and logs in to SMTP. Nothing is read from messages and nothing is sent.",
     "stagesLabel": "Test stages",

@@ -40,7 +40,6 @@ export interface SettingsResponse {
     preset: { imapHost: string; imapPort: number; smtpHost: string; smtpPort: number };
     test: PecTestResult | null;
     sdiAddress: string;
-    sdiAddressAssigned: boolean;
   };
   adeGuideDone: boolean;
 }

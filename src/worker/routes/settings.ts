@@ -58,9 +58,8 @@ settings.get("/", async (c) => {
       /** Aruba defaults, for the "use preset" button. */
       preset: PEC_DEFAULTS,
       test: pecTestFromRow(row ?? null),
-      /** The SdI address the next invoice goes to, and whether the SdI itself assigned it. */
+      /** The SdI address the next invoice goes to. */
       sdiAddress: sdiAddressFor(row?.sdiPecAddress),
-      sdiAddressAssigned: Boolean(row?.sdiPecAddress?.trim()),
     },
     adeGuideDone: Boolean(row?.adeGuideDoneAt),
   });

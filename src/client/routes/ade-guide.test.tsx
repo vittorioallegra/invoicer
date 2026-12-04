@@ -27,19 +27,22 @@ const servers = {
   smtpPort: 465,
 };
 
-function serve(sdi: { sdiAddress: string; sdiAddressAssigned: boolean }) {
+function serve(sdiAddress: string) {
   mocks.api.mockImplementation(async (path: string) => {
     if (path === "/api/settings") {
-      return { email: {}, pec: { servers, preset: servers, test: null, ...sdi } };
+      return {
+        email: {},
+        pec: { servers, preset: servers, test: null, sdiAddress },
+        adeGuideDone: false,
+      };
     }
-    if (path === "/api/features") return { pec: { username: true, password: true } };
     return {};
   });
 }
 
 async function renderPage() {
   const i18n = await createI18n("en");
-  const router = createAppRouter(createMemoryHistory({ initialEntries: ["/settings/pec"] }));
+  const router = createAppRouter(createMemoryHistory({ initialEntries: ["/settings/ade-guide"] }));
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider
@@ -54,19 +57,23 @@ async function renderPage() {
 beforeEach(() => mocks.api.mockReset());
 afterEach(cleanup);
 
-describe("PEC settings: SdI address", () => {
-  it("shows the address assigned by the SdI, read-only", async () => {
-    serve({ sdiAddress: "sdi57@pec.fatturapa.it", sdiAddressAssigned: true });
+describe("AdE guide", () => {
+  it("puts the conservazione note right under the title and ends with the SdI address", async () => {
+    serve("sdi57@pec.fatturapa.it");
     await renderPage();
-    expect((await screen.findByTestId("sdi-address")).textContent).toBe("sdi57@pec.fatturapa.it");
-    expect(screen.getByText("assigned by the SdI")).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: /SdI address/i })).toBeNull();
+    const address = await screen.findByTestId("sdi-address");
+    expect(address.textContent).toBe("sdi57@pec.fatturapa.it");
+    const note = screen.getByText("Invoicer does not do conservazione: the AdE service does.");
+    const steps = screen.getByText("Register your PEC address").closest("ol") as HTMLElement;
+    // Document order: title, note, steps, SdI address.
+    expect(note.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(steps.compareDocumentPosition(address) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/read-only|assigned by/i)).toBeNull();
   });
 
-  it("says the first address is in use until the SdI names another", async () => {
-    serve({ sdiAddress: "sdi01@pec.fatturapa.it", sdiAddressAssigned: false });
+  it("shows the first address until the SdI names another", async () => {
+    serve("sdi01@pec.fatturapa.it");
     await renderPage();
     expect((await screen.findByTestId("sdi-address")).textContent).toBe("sdi01@pec.fatturapa.it");
-    expect(screen.getByText(/first address, used until the SdI names another/)).toBeTruthy();
   });
 });
