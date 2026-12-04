@@ -1128,19 +1128,6 @@
     "markPaid": "Segna come pagata",
     "markUnpaid": "Segna come non pagata",
     "download": "Scarica l'originale",
-    "edit": {
-      "action": "Modifica",
-      "title": "Modifica fattura ricevuta",
-      "body": "Correggi i dati mostrati negli elenchi. Il file originale, se c'è, non cambia.",
-      "supplierName": "Fornitore",
-      "supplierVat": "Partita IVA o codice fiscale",
-      "number": "Numero",
-      "issueDate": "Data fattura",
-      "documentType": "Tipo documento",
-      "currency": "Valuta",
-      "total": "Totale",
-      "duplicate": "Un'altra fattura ricevuta ha lo stesso fornitore, numero e data."
-    },
     "list": {
       "number": "n. {{number}}",
       "reading": "Lettura della fattura…",

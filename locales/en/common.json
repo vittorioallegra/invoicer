@@ -1128,19 +1128,6 @@
     "markPaid": "Mark as paid",
     "markUnpaid": "Mark as unpaid",
     "download": "Download original",
-    "edit": {
-      "action": "Edit",
-      "title": "Edit received invoice",
-      "body": "Correct the data shown in the lists. The original file, if there is one, is not changed.",
-      "supplierName": "Supplier",
-      "supplierVat": "VAT number or tax code",
-      "number": "Number",
-      "issueDate": "Invoice date",
-      "documentType": "Document type",
-      "currency": "Currency",
-      "total": "Total",
-      "duplicate": "Another received invoice has the same supplier, number and date."
-    },
     "list": {
       "number": "No. {{number}}",
       "reading": "Reading the invoice…",

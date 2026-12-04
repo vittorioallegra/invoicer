@@ -1,12 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
-import { CircleCheck, CircleX, Download, Ellipsis, Pencil } from "lucide-react";
-import { useState } from "react";
+import { CircleCheck, CircleX, Download, Ellipsis } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatDate, type UiLocale } from "../../shared/format";
 import { InvoiceDocumentView } from "../components/invoice-document-view";
 import { Page } from "../components/page";
-import { ReceivedEditSheet } from "../components/received-edit-sheet";
 import { Banner } from "../components/ui/banner";
 import { MenuButton, type MenuItem } from "../components/ui/menu-button";
 import { CreditNoteBadge, ImportedBadge, StatusBadge } from "../components/ui/status-badge";
@@ -62,22 +60,11 @@ export function ReceivedDetailPage() {
     onError: () => toast.error(t("common.error")),
   });
 
-  const [editing, setEditing] = useState(false);
   const data = record.data?.received;
   const paid = data?.paymentFlag === "paid";
   const loaded = file.data;
   // The actions live in one "⋯" menu, like on the other invoice pages.
   const items: MenuItem[] = [];
-  if (data?.parseStatus === "parsed") {
-    items.push({
-      key: "edit",
-      label: t("received.edit.action"),
-      icon: <Pencil aria-hidden />,
-      disabled: !online,
-      reason: online ? undefined : t("offline.reason"),
-      onSelect: () => setEditing(true),
-    });
-  }
   if (data) {
     items.push({
       key: "payment",
@@ -147,9 +134,6 @@ export function ReceivedDetailPage() {
       ) : null}
       {file.isError ? <Banner tone="danger">{t("received.view.unreadable")}</Banner> : null}
       {loaded ? <InvoiceDocumentView invoice={loaded.invoice} counterparty="supplier" /> : null}
-      {data && editing ? (
-        <ReceivedEditSheet record={data} open={editing} onOpenChange={setEditing} />
-      ) : null}
     </Page>
   );
 }

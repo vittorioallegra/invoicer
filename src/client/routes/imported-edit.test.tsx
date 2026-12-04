@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ClientRecord, EMPTY_CLIENT_DEFAULTS } from "../../shared/client";
 import { ApiError } from "../../shared/errors";
 import { EMPTY_INVOICE_DATA, type InvoiceRecord } from "../../shared/invoice";
-import type { ReceivedInvoiceRecord } from "../../shared/received";
 import { createI18n } from "../i18n";
 import { createAppRouter } from "../router";
 
@@ -393,82 +392,5 @@ describe("imported invoice, edited", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(putBody()?.number).toBe("1"));
     expect(putBody()?.seriesId).toBe("default");
-  });
-});
-
-describe("received invoice edit sheet", () => {
-  const received: ReceivedInvoiceRecord = {
-    id: "r1",
-    parseStatus: "parsed",
-    supplierName: "ALPHA SRL",
-    supplierVat: "IT01234567890",
-    number: "55",
-    issueDate: "2026-10-05",
-    documentType: "TD01",
-    currency: "EUR",
-    totalCents: 12200,
-    paymentFlag: "unpaid",
-    paidDate: null,
-    source: "import",
-    receivedAt: 1,
-    original: null,
-  };
-
-  it("sends the corrected summary and refuses a duplicate with a clear message", async () => {
-    let answer: unknown = { received: { ...received, number: "56" } };
-    mocks.api.mockImplementation(
-      async (path: string, init?: { method?: string; body?: string }) => {
-        if (path === "/api/received/r1" && init?.method === "PUT") {
-          if (answer instanceof Error) throw answer;
-          return answer;
-        }
-        if (path === "/api/received/r1") return { received };
-        throw new Error(`unexpected ${path}`);
-      },
-    );
-    await renderAt("/received/r1");
-    await openActions();
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    fireEvent.change(await screen.findByLabelText("Number"), { target: { value: "56" } });
-    fireEvent.change(screen.getByLabelText("Total"), { target: { value: "99,50" } });
-
-    answer = new ApiError({
-      type: "x",
-      title: "Conflict",
-      status: 409,
-      code: "conflict",
-      anchor: "conflict",
-      detail: "duplicate",
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/same supplier, number and date/)).toBeTruthy();
-
-    answer = { received: { ...received, number: "56", totalCents: 9950 } };
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
-    const calls = mocks.api.mock.calls.filter(([, init]) => init?.method === "PUT");
-    expect(JSON.parse(calls.at(-1)?.[1].body)).toEqual({
-      supplierName: "ALPHA SRL",
-      supplierVat: "IT01234567890",
-      number: "56",
-      issueDate: "2026-10-05",
-      documentType: "TD01",
-      currency: "EUR",
-      totalCents: 9950,
-    });
-  });
-
-  it("does not send an invalid form", async () => {
-    mocks.api.mockImplementation(async (path: string) => {
-      if (path === "/api/received/r1") return { received };
-      throw new Error(`unexpected ${path}`);
-    });
-    await renderAt("/received/r1");
-    await openActions();
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
-    fireEvent.change(await screen.findByLabelText("Supplier"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findAllByRole("alert")).not.toHaveLength(0);
-    expect(mocks.api.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
   });
 });

@@ -158,7 +158,6 @@ describe("received invoices (AC 10)", () => {
     expect(screen.queryByRole("button", { name: "Download original" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Edit",
       "Mark as paid",
       "Download original",
     ]);
@@ -225,7 +224,6 @@ describe("received invoices (AC 10)", () => {
     expect(await screen.findByText(/has no original file/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Edit",
       "Mark as paid",
     ]);
     expect(mocks.apiFile).not.toHaveBeenCalled();
