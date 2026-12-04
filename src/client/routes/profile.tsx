@@ -157,7 +157,7 @@ export function ProfilePage() {
       {query.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
       {!online ? <Banner tone="warning">{t("offline.reason")}</Banner> : null}
       {query.data ? (
-        <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-6">
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
           <fieldset className="flex flex-col gap-4">
             <Field label={t("profile.name")} hint={t("profile.nameHint")} error={err("name")}>
               {(c) => (

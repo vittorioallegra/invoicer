@@ -206,7 +206,7 @@ export function PecSettingsPage() {
 
   return (
     <Page title={t("pec.title")} back={SETTINGS_BACK}>
-      <div className="max-w-2xl space-y-6">
+      <div className="space-y-6">
         {!online ? <Banner tone="warning">{t("offline.reason")}</Banner> : null}
         <section className="space-y-3">
           <h2 className="text-base font-medium">{t("pec.secretsTitle")}</h2>

@@ -93,7 +93,7 @@ export function EmailSettingsPage() {
       {query.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
       {!online ? <Banner tone="warning">{t("offline.reason")}</Banner> : null}
       {query.data ? (
-        <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-4">
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <Field
             label={t("email.senderName")}
             hint={t("email.senderNameHint")}

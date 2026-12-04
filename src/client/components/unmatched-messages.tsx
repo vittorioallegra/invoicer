@@ -36,7 +36,7 @@ export function UnmatchedMessages() {
         <p className="text-sm text-muted-foreground">{t("settings.unmatched.empty")}</p>
       ) : null}
       {query.data && query.data.messages.length > 0 ? (
-        <ul className="max-w-2xl divide-y divide-border rounded-card border border-border">
+        <ul className="divide-y divide-border rounded-card border border-border">
           {query.data.messages.map((m) => (
             <li key={m.id} className="px-4 py-2 text-sm">
               <span className="font-medium">{m.type ?? "?"}</span>{" "}

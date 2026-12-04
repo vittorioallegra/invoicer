@@ -166,7 +166,7 @@ export function TaxPage() {
       {query.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
       {!online ? <Banner tone="warning">{t("offline.reason")}</Banner> : null}
       {query.data ? (
-        <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-6">
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
           <Field label={t("tax.regime")} error={err("regimeFiscale")}>
             {(c) => (
               <Select

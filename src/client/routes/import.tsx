@@ -153,7 +153,7 @@ function InvoiceImport() {
   const missingVat = profile.isSuccess && !ownVat;
   return (
     <form
-      className="flex max-w-xl flex-col gap-4"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (files.length > 0 && ownVat) run.mutate();

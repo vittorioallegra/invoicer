@@ -192,7 +192,7 @@ export function PaymentMethodsPage() {
 
   return (
     <Page title={t("paymentMethods.title")} back={SETTINGS_BACK}>
-      <p className="max-w-2xl text-sm text-muted-foreground">{t("paymentMethods.intro")}</p>
+      <p className="text-sm text-muted-foreground">{t("paymentMethods.intro")}</p>
       {query.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("common.loading")}
@@ -210,7 +210,7 @@ export function PaymentMethodsPage() {
       {methods.length > 0 ? (
         <>
           <div>{add}</div>
-          <ul className="flex max-w-2xl flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
             {methods.map((method) => (
               <li key={method.id}>
                 <button

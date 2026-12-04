@@ -227,7 +227,7 @@ export function NumberingPage() {
 
   return (
     <Page title={t("numbering.title")} back={SETTINGS_BACK}>
-      <p className="max-w-2xl text-sm text-muted-foreground">{t("numbering.intro")}</p>
+      <p className="text-sm text-muted-foreground">{t("numbering.intro")}</p>
       {query.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("common.loading")}
@@ -245,7 +245,7 @@ export function NumberingPage() {
       {list.length > 0 ? (
         <>
           <div>{add}</div>
-          <ul className="flex max-w-2xl flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
             {list.map((series) => (
               <li key={series.id}>
                 <button

@@ -98,15 +98,13 @@ export function NotificationSettingsPage() {
   const busy = turnOn.isPending || turnOff.isPending;
   return (
     <Page title={t("notificationsPage.settings.title")} back={SETTINGS_BACK}>
-      <p className="max-w-2xl text-sm text-muted-foreground">
-        {t("notificationsPage.settings.intro")}
-      </p>
+      <p className="text-sm text-muted-foreground">{t("notificationsPage.settings.intro")}</p>
       {state.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
       {state.data && !state.data.configured ? (
         <Banner tone="info">{t("features.pushOff")}</Banner>
       ) : null}
 
-      <section className="max-w-2xl space-y-3" aria-labelledby="push-device">
+      <section className="space-y-3" aria-labelledby="push-device">
         <h2 id="push-device" className="text-base font-medium">
           {t("notificationsPage.settings.deviceTitle")}
         </h2>
@@ -141,7 +139,7 @@ export function NotificationSettingsPage() {
         ) : null}
       </section>
 
-      <section className="max-w-2xl space-y-3" aria-labelledby="push-types">
+      <section className="space-y-3" aria-labelledby="push-types">
         <h2 id="push-types" className="text-base font-medium">
           {t("notificationsPage.settings.typesTitle")}
         </h2>
