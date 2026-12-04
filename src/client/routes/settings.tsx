@@ -110,7 +110,7 @@ export function SettingsPage() {
       <LanguageSection />
       <JobsStatus />
       <DataExport online={online} />
-      <SignOutButton className="w-fit" />
+      <SignOutButton variant="default" className="w-fit" />
     </Page>
   );
 }

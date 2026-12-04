@@ -23,7 +23,6 @@ export function DataExport({ online }: { online: boolean }) {
         <Download aria-hidden className="size-4" />
         {t("settings.export.button")}
       </a>
-      <p className="text-sm text-muted-foreground">{t("settings.export.excluded")}</p>
     </section>
   );
 }
