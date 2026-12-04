@@ -3,6 +3,7 @@ import {
   isInvoiceFileName,
   isSdiAddress,
   normalizeMessageId,
+  parseAssignedSdiAddress,
   parseDaticert,
   parseSdiAttachmentName,
   parseSdiReceiptXml,
@@ -71,5 +72,32 @@ describe("daticert.xml", () => {
       recipients: ["sdi01@pec.fatturapa.it"],
       messageId: "orig@host",
     });
+  });
+});
+
+describe("address the SdI assigns", () => {
+  // The closing text of a real delivery receipt (2026-12-04), names and numbers invented.
+  const real = [
+    "Il file IT01234567890_00001.xml ricevuto in data 03/12/2026 17:06:12, con identificativo 1 indirizzato a ABCDEF1 e' stato consegnato al destinatario.",
+    "",
+    "Il nuovo indirizzo da utilizzare per inviare le prossime fatture al Sistema di Interscambio, fino ad un eventuale nuovo avviso, e' sdi57@pec.fatturapa.it. L'utilizzo di un indirizzo diverso non garantisce il buon esito del recapito al destinatario.",
+    "",
+    "If you want to send other files to the Exchange System, please use the address: sdi57@pec.fatturapa.it.Using a different address does not guarantee delivery.",
+  ].join("\n");
+
+  it("reads it from the Italian text, with the English one as a fallback", () => {
+    expect(parseAssignedSdiAddress(real)).toBe("sdi57@pec.fatturapa.it");
+    const english = real.split("\n").slice(-1)[0];
+    expect(parseAssignedSdiAddress(english)).toBe("sdi57@pec.fatturapa.it");
+    expect(parseAssignedSdiAddress(real.toUpperCase())).toBe("sdi57@pec.fatturapa.it");
+  });
+
+  it("is null when the text names none or names a foreign address", () => {
+    expect(parseAssignedSdiAddress(null)).toBeNull();
+    expect(parseAssignedSdiAddress("Messaggio.")).toBeNull();
+    expect(
+      parseAssignedSdiAddress("Il nuovo indirizzo da utilizzare e' sdi57@example.com."),
+    ).toBeNull();
+    expect(parseAssignedSdiAddress("please use the address: attacker@example.com")).toBeNull();
   });
 });

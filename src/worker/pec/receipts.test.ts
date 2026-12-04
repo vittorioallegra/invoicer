@@ -336,7 +336,7 @@ describe("what is not about our invoices", () => {
     expect(await count("events")).toBe(0);
   });
 
-  it("stores the SdI address from its first reply and keeps it", async () => {
+  it("stores the address the SdI names, not the one it wrote from, and follows a new notice", async () => {
     await sentInvoice();
     const server = useMailbox([
       {
@@ -345,14 +345,16 @@ describe("what is not about our invoices", () => {
           type: "RC",
           id: "rc-a",
           fileName: FILE,
-          from: "sdi11@pec.fatturapa.it",
+          from: "sdi01@pec.fatturapa.it",
+          assignedAddress: "sdi57@pec.fatturapa.it",
         }),
       },
     ]);
     await pollMailbox(pollEnv);
     const address = () =>
       all<{ a: string | null }>("SELECT sdi_pec_address AS a FROM settings").then((r) => r[0]?.a);
-    expect(await address()).toBe("sdi11@pec.fatturapa.it");
+    expect(await address()).toBe("sdi57@pec.fatturapa.it");
+    // A message that names no address changes nothing.
     server.add({
       uid: 2,
       source: sdiMessage({
@@ -363,6 +365,18 @@ describe("what is not about our invoices", () => {
       }),
     });
     await pollMailbox(pollEnv);
-    expect(await address()).toBe("sdi11@pec.fatturapa.it");
+    expect(await address()).toBe("sdi57@pec.fatturapa.it");
+    // A later notice that names another one replaces it ("until a new notice").
+    server.add({
+      uid: 3,
+      source: sdiMessage({
+        type: "RC",
+        id: "rc-b",
+        fileName: FILE,
+        assignedAddress: "sdi58@pec.fatturapa.it",
+      }),
+    });
+    await pollMailbox(pollEnv);
+    expect(await address()).toBe("sdi58@pec.fatturapa.it");
   });
 });

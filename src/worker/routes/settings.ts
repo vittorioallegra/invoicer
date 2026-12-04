@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
 import * as schema from "../../db/schema";
+import { sdiAddressFor } from "../../shared/channel/sdi-address";
 import { emailSettingsInputSchema } from "../../shared/profile";
 import {
   issueSendChallenge,
@@ -57,6 +58,9 @@ settings.get("/", async (c) => {
       /** Aruba defaults, for the "use preset" button. */
       preset: PEC_DEFAULTS,
       test: pecTestFromRow(row ?? null),
+      /** The SdI address the next invoice goes to, and whether the SdI itself assigned it. */
+      sdiAddress: sdiAddressFor(row?.sdiPecAddress),
+      sdiAddressAssigned: Boolean(row?.sdiPecAddress?.trim()),
     },
     adeGuideDone: Boolean(row?.adeGuideDoneAt),
   });

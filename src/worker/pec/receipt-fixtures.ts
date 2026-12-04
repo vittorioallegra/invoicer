@@ -43,7 +43,12 @@ interface Attachment {
 }
 
 /** A plain MIME message with attachments (what `postacert.eml` carries). */
-function mime(headers: readonly string[], attachments: readonly Attachment[], boundary = "in") {
+function mime(
+  headers: readonly string[],
+  attachments: readonly Attachment[],
+  boundary = "in",
+  text = "Messaggio.",
+) {
   const parts = attachments.flatMap((a) => [
     `--${boundary}`,
     `Content-Type: application/xml; name="${a.name}"`,
@@ -59,7 +64,7 @@ function mime(headers: readonly string[], attachments: readonly Attachment[], bo
     `--${boundary}`,
     "Content-Type: text/plain; charset=utf-8",
     "",
-    "Messaggio.",
+    text,
     ...parts,
     `--${boundary}--`,
     "",
@@ -162,13 +167,34 @@ export function providerReceipt(o: {
   });
 }
 
+/**
+ * The plain text of a real SdI delivery receipt (recorded 2026-12-04, values invented): it ends
+ * with the address to use for the next sends, in Italian and in English.
+ */
+export const sdiNoticeText = (fileName: string, address: string) =>
+  [
+    `Il file ${fileName} ricevuto in data 03/12/2026 17:06:12, con identificativo 18803315993 indirizzato a ABCDEF1 e' stato consegnato al destinatario in data 04/12/2026 14:41:14.`,
+    "In allegato la ricevuta di consegna",
+    "",
+    "Per qualsiasi necessita' di chiarimenti non rispondere a questa mail, ma utilizzare i tradizionali canali di assistenza presenti sul sito www.fatturapa.gov.it.",
+    "",
+    `Il nuovo indirizzo da utilizzare per inviare le prossime fatture al Sistema di Interscambio, fino ad un eventuale nuovo avviso, e' ${address}. L'utilizzo di un indirizzo diverso non garantisce il buon esito del recapito al destinatario.`,
+    "",
+    `The file ${fileName} received on 03/12/2026 17:06:12, with ID 18803315993 addressed to ABCDEF1 was delivered to the addressee on 04/12/2026 14:41:14.`,
+    "The delivery receipt is attached",
+    "",
+    `If you want to send other files to the Exchange System, please use the address: ${address}.Using a different address does not guarantee delivery.`,
+  ].join("\r\n");
+
 /** An SdI message (RC, NS, MC) as the PEC provider hands it over. */
 export function sdiMessage(o: {
   type: "RC" | "NS" | "MC";
   id: string;
   fileName: string;
-  /** Sender address of the SdI; the first reply tells which one to use from now on. */
+  /** Sender address of the SdI. */
   from?: string;
+  /** The address the message tells to use for the next sends (the real notice's closing text). */
+  assignedAddress?: string;
   xml?: string;
   date?: string;
 }): string {
@@ -183,6 +209,8 @@ export function sdiMessage(o: {
       `Subject: ${o.type}: ${o.fileName}`,
     ],
     [{ name: `${base}_${o.type}_001.xml`, content: xml }],
+    "in",
+    o.assignedAddress ? sdiNoticeText(o.fileName, o.assignedAddress) : undefined,
   );
   const subject = { RC: "CONSEGNA", NS: "NOTIFICA DI SCARTO", MC: "MANCATA CONSEGNA" }[o.type];
   return pecEnvelope({

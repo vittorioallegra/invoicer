@@ -66,8 +66,7 @@ settle the open ones):
   Aruba in the spike.
 - **First send goes to `sdi01@pec.fatturapa.it`**; the SdI answers (receipt or rejection) to the
   sending PEC address, and its first reply tells the sender the SdI PEC address to use for later
-  sends. Found in secondary guides and older technical specifications; to re-check against the
-  current AdE specifications (Allegato A) in the spike.
+  sends (Allegato A v1.7.1 and v1.10, par. 1.5.2; confirmed by the first real receipt, 2026-12-04).
 - **Receipt files** are named after the transmitted file (`<file>_RC_<nnn>.xml`, `_MC_`, `_NS_`,
   and `_NE_`/`_DT_`/`_AT_` for public administration only). Found (secondary); inferred from the
   specifications for the exact pattern; confirm on a real receipt.
@@ -492,7 +491,10 @@ settle the open ones):
   up in seconds instead of at the next ten-minute tick.
 - File name `IT<idcodice>_<progressive>.xml`, which we control; a new progressive for every
   attempt. The first transmission goes to `sdi01@pec.fatturapa.it`; afterwards to the SdI PEC
-  address given in the SdI's first reply, stored in settings (rule to re-check in the spike).
+  address a SdI message names in its plain text ("Il nuovo indirizzo da utilizzare per inviare le
+  prossime fatture [...] e' sdi57@pec.fatturapa.it", also in English), stored in settings: the
+  newest notice wins, a message naming none changes nothing. This is NOT the sender of the message:
+  the real receipt came from `sdi01` and named `sdi57`. Shown read-only in Settings, PEC mailbox.
 - The PDF is generated at send time and stored with the invoice, so the courtesy email can
   be sent later by the server without the browser.
 - SdI outcomes arrive as PEC messages in the mailbox. A cron job every 10 minutes polls it
@@ -803,8 +805,6 @@ The owner keeps FiC active until 2026-12-31, so a failed v1 costs no lost invoic
   `waitUntil`, or Workers Paid with owner approval.
 - Aruba: whether IMAP `GETQUOTAROOT` is supported and what the mailbox quota is; whether the
   username is the full PEC address; any SMTP/IMAP rate limit or connection policy.
-- SdI address rule: whether every send after the first must go to the address in the SdI's
-  first reply, and what that reply looks like (re-check against Allegato A and a real reply).
 - Maximum message size accepted by Aruba and by the SdI, against the 2 MB per-blob cap.
 - Web Push on iOS: delivery reliability for a Home screen PWA.
 - D1 Time Travel retention on the free plan (7 days expected); there is no automatic backup, only the manual "Download all data" export.

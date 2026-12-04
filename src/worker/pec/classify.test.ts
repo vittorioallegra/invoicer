@@ -56,16 +56,25 @@ describe("PEC message classification", () => {
     });
   });
 
-  it("reports the sender of the SdI's reply", async () => {
+  it("reports the sender of the SdI's reply and the address it names", async () => {
     const reply = await classify(
       sdiMessage({
         type: "RC",
         id: "s4",
         fileName: "IT01234567890_0000A.xml",
         from: "sdi11@pec.fatturapa.it",
+        assignedAddress: "sdi57@pec.fatturapa.it",
       }),
     );
-    expect(reply).toMatchObject({ kind: "sdi_message", sender: "sdi11@pec.fatturapa.it" });
+    expect(reply).toMatchObject({
+      kind: "sdi_message",
+      sender: "sdi11@pec.fatturapa.it",
+      assignedAddress: "sdi57@pec.fatturapa.it",
+    });
+    const plain = await classify(
+      sdiMessage({ type: "RC", id: "s5", fileName: "IT01234567890_0000A.xml" }),
+    );
+    expect(plain).toMatchObject({ kind: "sdi_message", assignedAddress: null });
   });
 
   it("trusts the sender the provider certifies, not the inner From header", async () => {

@@ -232,13 +232,18 @@ export async function planEffects(
           ? { description: c.receipt.description }
           : {};
     const statements = [
-      // The SdI's first reply names the address for the next sends.
-      db
-        .prepare(
-          `INSERT INTO settings (id, sdi_pec_address) VALUES (1, ?1)
-           ON CONFLICT(id) DO UPDATE SET sdi_pec_address = COALESCE(sdi_pec_address, ?1)`,
-        )
-        .bind(c.sender),
+      // A SdI message may name the address to use from now on (the first reply does, and a later
+      // one can change it): the newest notice wins; a message that names none changes nothing.
+      ...(c.assignedAddress
+        ? [
+            db
+              .prepare(
+                `INSERT INTO settings (id, sdi_pec_address) VALUES (1, ?1)
+                 ON CONFLICT(id) DO UPDATE SET sdi_pec_address = ?1`,
+              )
+              .bind(c.assignedAddress),
+          ]
+        : []),
       resolveUnknown(db, m, now),
       eventStatement(db, { sourceId, type: c.type, m, payload, occurredAt }, now),
     ];

@@ -3,6 +3,7 @@ import {
   isInvoiceFileName,
   isSdiAddress,
   normalizeMessageId,
+  parseAssignedSdiAddress,
   parseDaticert,
   parseSdiAttachmentName,
   parseSdiReceiptXml,
@@ -48,8 +49,10 @@ export type Classification = Common &
         /** The invoice file name the SdI echoes; null when it could not be read. */
         fileName: string | null;
         receipt: SdiReceipt;
-        /** Address the SdI sent it from; the first reply names the address to use next. */
+        /** Address the SdI sent it from. */
         sender: string;
+        /** The address the message tells to use for the next sends, when it names one. */
+        assignedAddress: string | null;
       }
     | {
         kind: "received_invoice";
@@ -131,6 +134,7 @@ export function classifyEnvelope(envelope: ParsedPecEnvelope): Classification {
       fileName: receipt.fileName ?? named.originalFileName,
       receipt,
       sender,
+      assignedAddress: parseAssignedSdiAddress(inner.text),
     };
   }
   return { ...common, kind: "ignored" };

@@ -230,6 +230,21 @@ export function PecSettingsPage() {
 
         <ServersForm online={online} />
 
+        {query.data ? (
+          <section className="space-y-3">
+            <h2 className="text-base font-medium">{t("pec.sdiTitle")}</h2>
+            <p className="text-sm text-muted-foreground">{t("pec.sdiHint")}</p>
+            <p className="text-sm">
+              <span className="font-mono" data-testid="sdi-address">
+                {query.data.pec.sdiAddress}
+              </span>{" "}
+              <span className="text-muted-foreground">
+                {query.data.pec.sdiAddressAssigned ? t("pec.sdiAssigned") : t("pec.sdiFirst")}
+              </span>
+            </p>
+          </section>
+        ) : null}
+
         <section className="space-y-3">
           <h2 className="text-base font-medium">{t("pec.testTitle")}</h2>
           <p className="text-sm text-muted-foreground">{t("pec.testScope")}</p>

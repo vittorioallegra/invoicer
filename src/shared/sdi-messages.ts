@@ -43,6 +43,21 @@ export function isSdiAddress(
   return value.endsWith(SDI_DOMAIN) || (assigned ? value === assigned.trim().toLowerCase() : false);
 }
 
+/**
+ * The PEC address the SdI asks to use for the next transmissions, read from the plain text of
+ * one of its messages (Italian first, then English): "Il nuovo indirizzo da utilizzare per
+ * inviare le prossime fatture [...] e' sdi57@pec.fatturapa.it". Only an address of the SdI's PEC
+ * domain counts; null when the message names none.
+ */
+export function parseAssignedSdiAddress(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const address = "([\\w.+-]+@pec\\.fatturapa\\.it)";
+  const italian = new RegExp(`nuovo\\s+indirizzo[^@]{0,200}?${address}`, "i").exec(text);
+  const english = new RegExp(`use\\s+the\\s+address:?\\s*${address}`, "i").exec(text);
+  const found = italian?.[1] ?? english?.[1];
+  return found ? found.toLowerCase() : null;
+}
+
 /** A Message-ID without angle brackets and case, to compare ids across headers and XML. */
 export function normalizeMessageId(id: string | null | undefined): string | null {
   const value = id?.trim().replace(/^<|>$/g, "").trim().toLowerCase();

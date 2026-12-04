@@ -11,6 +11,8 @@ export interface ParsedMessage {
   messageId: string | null;
   from: string | null;
   subject: string | null;
+  /** The plain-text body, when the message has one. */
+  text: string | null;
   /** ISO date of the `Date` header, when it parses. */
   date: string | null;
   /** First value of each header, keyed by the lower-cased name. */
@@ -42,6 +44,7 @@ async function parseMessage(source: string | Uint8Array): Promise<ParsedMessage>
     messageId: email.messageId ?? null,
     from: email.from?.address ?? null,
     subject: email.subject ?? null,
+    text: email.text ?? null,
     date: email.date ?? null,
     headers: firstHeaders(email.headers),
     attachments: email.attachments.map((a) => {
