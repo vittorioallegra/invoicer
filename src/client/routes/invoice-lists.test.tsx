@@ -121,6 +121,15 @@ describe("invoice lists", () => {
     expect(screen.queryByText("Nothing to send.")).toBeNull();
   });
 
+  it("lays the four filters out on one row on a wide screen when there are several series", async () => {
+    serve({ all: [summary({ id: "a" })] });
+    await renderAt("/invoices");
+    await screen.findByLabelText("Numbering");
+    const grid = screen.getByLabelText("Year").closest("div.grid") as HTMLElement;
+    expect(grid.querySelectorAll("select").length).toBe(4);
+    expect(grid.className).toContain("lg:grid-cols-4");
+  });
+
   it("has one New invoice action, on the Invoices page, and none in the sidebar", async () => {
     serve({ all: [summary({ id: "a" })] });
     await renderAt("/invoices");
