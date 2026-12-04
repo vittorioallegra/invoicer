@@ -184,6 +184,10 @@
         "title": "Casella PEC",
         "body": "Server, segreti e test di connessione"
       },
+      "sdi": {
+        "title": "Sistema di Interscambio",
+        "body": "Indirizzo del SdI e messaggi senza fattura"
+      },
       "numbering": {
         "title": "Numerazioni",
         "body": "Serie separate di numeri di fattura"
@@ -373,11 +377,14 @@
         "body": "Accetta il servizio di conservazione dell'AdE, così le fatture vengono conservate come richiede la legge."
       }
     },
-    "sdiTitle": "Indirizzo del SdI",
-    "sdiHint": "L'indirizzo PEC del Sistema di Interscambio (SdI) a cui viene inviata la prossima fattura.",
     "note": "Invoicer non fa la conservazione: la fa il servizio dell'AdE.",
     "markDone": "Segna come fatto",
     "undo": "Segna come da fare"
+  },
+  "sdi": {
+    "title": "Sistema di Interscambio",
+    "addressTitle": "Indirizzo del SdI",
+    "addressHint": "L'indirizzo PEC del Sistema di Interscambio (SdI) a cui viene inviata la prossima fattura."
   },
   "onboarding": {
     "title": "Completa la configurazione",

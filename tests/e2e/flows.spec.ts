@@ -178,6 +178,7 @@ test("at 375 px every main screen has no overflow, named controls and tappable t
     "/settings/payment-methods",
     "/settings/numbering",
     "/settings/pec",
+    "/settings/sdi",
     "/settings/email",
     "/settings/ade-guide",
     "/settings/notifications",

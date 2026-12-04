@@ -26,6 +26,7 @@ import { PecSettingsPage } from "./routes/pec-settings";
 import { ProfilePage } from "./routes/profile";
 import { ReceivedPage, validateReceivedSearch } from "./routes/received";
 import { ReceivedDetailPage } from "./routes/received-detail";
+import { SdiPage } from "./routes/sdi";
 import { SettingsPage } from "./routes/settings";
 import { SetupPage } from "./routes/setup";
 import { TaxPage } from "./routes/tax";
@@ -109,6 +110,11 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/settings/pec",
     component: PecSettingsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/sdi",
+    component: SdiPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

@@ -184,6 +184,10 @@
         "title": "PEC mailbox",
         "body": "Servers, secrets and the connection test"
       },
+      "sdi": {
+        "title": "Exchange System (SdI)",
+        "body": "SdI address and messages that match no invoice"
+      },
       "numbering": {
         "title": "Numbering series",
         "body": "Separate series of invoice numbers"
@@ -373,11 +377,14 @@
         "body": "Accept the AdE storage service so your invoices are kept as the law requires."
       }
     },
-    "sdiTitle": "SdI address",
-    "sdiHint": "The PEC address of the Exchange System (SdI) the next invoice is sent to.",
     "note": "Invoicer does not do conservazione: the AdE service does.",
     "markDone": "Mark as done",
     "undo": "Mark as not done"
+  },
+  "sdi": {
+    "title": "Exchange System (SdI)",
+    "addressTitle": "SdI address",
+    "addressHint": "The PEC address of the Exchange System (SdI) the next invoice is sent to."
   },
   "onboarding": {
     "title": "Finish setting up",

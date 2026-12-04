@@ -9,7 +9,6 @@ import { Page } from "../components/page";
 import { SignOutButton } from "../components/sign-out-button";
 import { Banner } from "../components/ui/banner";
 import { Select } from "../components/ui/select";
-import { UnmatchedMessages } from "../components/unmatched-messages";
 import { persistLocale } from "../i18n";
 import { api } from "../lib/api";
 import { saveLanguage } from "../lib/notifications-api";
@@ -26,6 +25,7 @@ const SECTIONS = [
   { to: "/settings/payment-methods", key: "paymentMethods" },
   { to: "/settings/numbering", key: "numbering" },
   { to: "/settings/pec", key: "pec" },
+  { to: "/settings/sdi", key: "sdi" },
   { to: "/settings/email", key: "email" },
   { to: "/settings/notifications", key: "notifications" },
   { to: "/settings/ade-guide", key: "ade" },
@@ -109,7 +109,6 @@ export function SettingsPage() {
       </nav>
       <LanguageSection />
       <JobsStatus />
-      <UnmatchedMessages />
       <DataExport online={online} />
       <SignOutButton className="w-fit" />
     </Page>
