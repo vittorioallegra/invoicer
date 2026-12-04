@@ -112,6 +112,24 @@ describe("invoice lists", () => {
     expect(await screen.findByText("No invoices yet")).toBeTruthy();
   });
 
+  it("hides the To send section on Home when nothing is waiting to be sent", async () => {
+    serve({ to_issue: [], issued: [summary({ id: "z", state: "delivered" })] });
+    await renderAt("/");
+    await waitFor(() => expect(mocks.api.mock.calls.length).toBeGreaterThan(1));
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "To send" })).toBeNull();
+    expect(screen.queryByText("Nothing to send.")).toBeNull();
+  });
+
+  it("has one New invoice action, on the Invoices page, and none in the sidebar", async () => {
+    serve({ all: [summary({ id: "a" })] });
+    await renderAt("/invoices");
+    expect((await screen.findAllByText(/Acme S\.r\.l\./)).length).toBeGreaterThan(0);
+    const links = screen.getAllByRole("link", { name: "New invoice" });
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("/invoices/new");
+  });
+
   it("lists every unsent invoice under To send on Home with one status, planned or not", async () => {
     serve({
       to_issue: [

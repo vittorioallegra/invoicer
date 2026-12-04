@@ -87,12 +87,10 @@ function Row({ invoice, extra }: { invoice: InvoiceSummary; extra?: ReactNode })
 
 export interface InvoiceListProps {
   scope: InvoiceListScope;
-  /** Rendered when the list is empty (a screen may show a richer empty state instead). */
-  empty: ReactNode;
 }
 
 /** Minimal invoice list with its skeleton, empty and error states. */
-export function InvoiceList({ scope, empty }: InvoiceListProps) {
+export function InvoiceList({ scope }: InvoiceListProps) {
   const { t } = useTranslation();
   const query = useQuery(invoicesQuery(scope));
   if (query.isPending) {
@@ -112,7 +110,6 @@ export function InvoiceList({ scope, empty }: InvoiceListProps) {
       </Banner>
     );
   }
-  if (query.data.invoices.length === 0) return <>{empty}</>;
   return <InvoiceRows invoices={query.data.invoices} />;
 }
 

@@ -181,7 +181,7 @@ export function InvoicesPage() {
     search.year !== undefined;
 
   return (
-    <Page title={t("pages.invoices.title")} aside={<NewInvoiceLink className="md:hidden" />}>
+    <Page title={t("pages.invoices.title")} primary={<NewInvoiceLink />}>
       <Disclosure
         id="invoice-filters"
         title={t("invoice.filters.title")}

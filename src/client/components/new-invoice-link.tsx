@@ -1,16 +1,11 @@
-import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { cn } from "../lib/utils";
-import { buttonVariants } from "./ui/button";
+import { PrimaryActionLink } from "./ui/primary-action";
 
-/** The "New invoice" button (sidebar, and the Invoices title row on phones). */
-export function NewInvoiceLink({ className }: { className?: string }) {
+/** The "New invoice" action of the Invoices page. */
+export function NewInvoiceLink() {
   const { t } = useTranslation();
   return (
-    <Link to="/invoices/new" className={cn(buttonVariants(), className)}>
-      <Plus aria-hidden />
-      {t("nav.newInvoice")}
-    </Link>
+    <PrimaryActionLink to="/invoices/new" icon={<Plus aria-hidden />} label={t("nav.newInvoice")} />
   );
 }

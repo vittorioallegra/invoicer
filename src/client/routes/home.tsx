@@ -159,17 +159,15 @@ export function HomePage() {
             )
           }
         />
-      ) : (
+      ) : toIssue.isError || (toIssue.data?.invoices.length ?? 0) > 0 ? (
+        // Nothing to send: no section at all (and none while the list is still loading).
         <section aria-labelledby="to-issue-title" className="flex flex-col gap-2">
           <h2 id="to-issue-title" className="text-base font-semibold">
             {t("invoice.list.toSendTitle")}
           </h2>
-          <InvoiceList
-            scope="to_issue"
-            empty={<p className="text-sm text-muted-foreground">{t("invoice.list.toSendEmpty")}</p>}
-          />
+          <InvoiceList scope="to_issue" />
         </section>
-      )}
+      ) : null}
     </Page>
   );
 }

@@ -5,7 +5,6 @@ import { useOnline } from "../lib/online";
 import { useIdleSignOut } from "../lib/sign-out";
 import { useKeyboardViewportReset } from "../lib/use-keyboard-viewport-reset";
 import { MailboxAlerts } from "./mailbox-alerts";
-import { NewInvoiceLink } from "./new-invoice-link";
 import { NotificationsLink } from "./notifications-link";
 import { SignOutButton } from "./sign-out-button";
 import { Banner } from "./ui/banner";
@@ -28,7 +27,6 @@ function Sidebar() {
         <span className="text-lg font-semibold">{t("app.name")}</span>
         <NotificationsLink />
       </div>
-      <NewInvoiceLink />
       <nav aria-label={t("nav.label")} className="flex flex-col gap-1">
         {NAV.map(({ to, key, icon: Icon }) => (
           <Link

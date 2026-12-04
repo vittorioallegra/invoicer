@@ -66,6 +66,7 @@ import { Field } from "../components/ui/field";
 import { GroupBox } from "../components/ui/group-box";
 import { Input } from "../components/ui/input";
 import { MenuButton, type MenuItem } from "../components/ui/menu-button";
+import { PrimaryActionButton } from "../components/ui/primary-action";
 import { Select } from "../components/ui/select";
 import { Sheet, SheetFooter } from "../components/ui/sheet";
 import { ImportedBadge, StatusBadge } from "../components/ui/status-badge";
@@ -803,17 +804,17 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
       onSelect: () => setConfirmDelete(true),
     });
   }
-  const titleActionsAside =
+  const titleActionsPrimary =
     editing || !finalizable ? undefined : (
-      <Button
-        type="button"
+      <PrimaryActionButton
+        icon={<Send aria-hidden />}
+        label={t(
+          record?.state === "rejected" ? "invoice.actions.fixResend" : "invoice.actions.finalize",
+        )}
         disabled={!online || save.isPending}
         title={online ? undefined : t("offline.reason")}
         onClick={() => setFinalizeOpen(true)}
-      >
-        <Send aria-hidden />
-        {t(record?.state === "rejected" ? "invoice.actions.fixResend" : "invoice.actions.finalize")}
-      </Button>
+      />
     );
   const titleActionsMenu =
     editing || menuItems.length === 0 ? undefined : (
@@ -856,7 +857,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
       title={headerName || t(record ? "invoice.editTitle" : "invoice.newTitle")}
       subtitle={headerSubtitle || null}
       chips={headerChips}
-      aside={titleActionsAside}
+      primary={titleActionsPrimary}
       actions={titleActionsMenu}
       back={INVOICE_LIST_BACK}
     >

@@ -13,6 +13,7 @@ export function Page({
   subtitle,
   chips,
   aside,
+  primary,
   actions,
   children,
   back,
@@ -26,6 +27,11 @@ export function Page({
   chips?: ReactNode;
   /** Right-aligned on the title row (for example a primary button); wraps under the title on phones. */
   aside?: ReactNode;
+  /**
+   * The page's main action (a `PrimaryAction*`): a button right of the title from `md`, a floating
+   * icon button bottom right on phones, where it takes no room in the title row.
+   */
+  primary?: ReactNode;
   /**
    * Ends the title row at every width, never wrapping under the title (the "⋯" actions menu);
    * from `md` it sits right of `aside`.
@@ -89,6 +95,7 @@ export function Page({
         {bell ? <NotificationsLink className="-mt-1.5 -mr-2 shrink-0 md:hidden" /> : null}
         {titleEnd ? <div className="-mt-1.5 -mr-2 shrink-0">{titleEnd}</div> : null}
         {actions ? <div className="shrink-0 md:order-3">{actions}</div> : null}
+        {primary ? <div className="md:order-2 max-md:contents">{primary}</div> : null}
         {aside ? (
           <div className="flex w-full flex-wrap items-center gap-2 md:order-2 md:w-auto">
             {aside}

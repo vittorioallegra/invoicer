@@ -9,6 +9,7 @@ import { Page } from "../components/page";
 import { Banner } from "../components/ui/banner";
 import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/ui/empty-state";
+import { PrimaryActionButton } from "../components/ui/primary-action";
 import { clientsQuery } from "../lib/clients-api";
 import { countryName } from "../lib/countries";
 
@@ -39,7 +40,18 @@ export function ClientsPage() {
   );
 
   return (
-    <Page title={t("pages.clients.title")} aside={clients.length > 0 ? addButton : undefined}>
+    <Page
+      title={t("pages.clients.title")}
+      primary={
+        clients.length > 0 ? (
+          <PrimaryActionButton
+            icon={<Plus aria-hidden />}
+            label={t("clients.add")}
+            onClick={() => open("new")}
+          />
+        ) : undefined
+      }
+    >
       {query.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("common.loading")}

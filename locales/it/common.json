@@ -671,7 +671,6 @@
       "vat": "IVA {{amount}}",
       "dated": "Del {{date}}",
       "toSendTitle": "Da inviare",
-      "toSendEmpty": "Niente da inviare.",
       "resendBy": "Reinvia entro il {{date}}"
     },
     "reserved": {

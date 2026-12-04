@@ -42,3 +42,16 @@ describe("Page", () => {
     );
   });
 });
+
+describe("Page primary action", () => {
+  it("takes no room of its own on phones and sits right of the title from md", () => {
+    render(
+      <Page title="Invoices" primary={<button type="button">New invoice</button>} bell={false}>
+        <p>body</p>
+      </Page>,
+    );
+    const wrapper = screen.getByRole("button", { name: "New invoice" }).parentElement;
+    expect(wrapper?.className).toContain("max-md:contents");
+    expect(wrapper?.className).toContain("md:order-2");
+  });
+});

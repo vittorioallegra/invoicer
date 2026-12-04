@@ -70,6 +70,16 @@ describe("Clients screen", () => {
     expect(screen.getAllByRole("button", { name: "Add client" })).toHaveLength(1);
   });
 
+  it("has one Add client action once there are clients, and opens the form from it", async () => {
+    mocks.api.mockResolvedValue({ clients: [saved] });
+    await renderClients();
+    expect(await screen.findByText("Acme S.r.l.")).toBeTruthy();
+    const add = screen.getAllByRole("button", { name: "Add client" });
+    expect(add).toHaveLength(1);
+    fireEvent.click(add[0] as HTMLElement);
+    expect(await screen.findByRole("radio", { name: /Company/ })).toBeTruthy();
+  });
+
   it("shows only the fields the client type needs", async () => {
     mocks.api.mockResolvedValue({ clients: [] });
     await renderClients();
