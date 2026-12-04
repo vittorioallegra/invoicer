@@ -97,8 +97,8 @@ describe("Home top strip", () => {
     expect(within(strip).getByText(/Taxable amount .*1,320\.00/)).toBeTruthy();
     expect(within(strip).getByText(/Contribution .*40\.00/)).toBeTruthy();
     expect(within(strip).getByText(/VAT .*200\.00/)).toBeTruthy();
-    expect(within(strip).getByRole("img", { name: "Invoiced per month" })).toBeTruthy();
-    expect(within(strip).getByRole("img", { name: "Invoiced since January" })).toBeTruthy();
+    expect(within(strip).getByLabelText("Invoiced per month")).toBeTruthy();
+    expect(within(strip).getByLabelText("Invoiced since January")).toBeTruthy();
     expect(within(strip).getByText("Acme")).toBeTruthy();
   });
 });

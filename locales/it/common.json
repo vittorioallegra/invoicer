@@ -732,6 +732,7 @@
       "monthly": "Fatturato per mese",
       "cumulative": "Fatturato da gennaio",
       "noClients": "Ancora nessuna fattura quest'anno.",
+      "pickMonth": "Seleziona un mese per vedere i valori",
       "charts": "Andamento"
     },
     "view": {

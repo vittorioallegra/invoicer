@@ -1,3 +1,4 @@
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatMoney, type UiLocale } from "../../shared/format";
 import type { ClientShare, MonthlyPoint, PeriodTotal } from "../../shared/invoice-filters";
@@ -18,8 +19,8 @@ function niceMax(value: number): number {
   return step * magnitude;
 }
 
-function useMonthNames(locale: UiLocale): string[] {
-  const format = new Intl.DateTimeFormat(locale, { month: "narrow", timeZone: "UTC" });
+function useMonthNames(locale: UiLocale, width: "narrow" | "long" = "narrow"): string[] {
+  const format = new Intl.DateTimeFormat(locale, { month: width, timeZone: "UTC" });
   return Array.from({ length: 12 }, (_, index) =>
     format.format(new Date(Date.UTC(2026, index, 1))),
   );
@@ -28,6 +29,118 @@ function useMonthNames(locale: UiLocale): string[] {
 function compact(cents: number, locale: UiLocale): string {
   return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(
     cents / 100,
+  );
+}
+
+/**
+ * The month the owner points at, on the whole chart as one control (twelve columns would be too
+ * narrow to tap on a phone): a tap or click selects the month under it (the same one again clears
+ * it), a finger dragged along the chart follows, a mouse previews the month under it, and the
+ * arrow keys step through the months.
+ */
+function useMonthPicker(label: string, valueText: (month: number) => string) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const last = useRef<number | null>(null);
+  const monthAt = (event: PointerEvent<SVGSVGElement>): number | null => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width === 0) return null;
+    const x = ((event.clientX - box.left) / box.width) * W;
+    return Math.min(12, Math.max(1, Math.floor((x - LEFT) / (PLOT_W / 12)) + 1));
+  };
+  const step = (delta: number) =>
+    setSelected((now) => Math.min(12, Math.max(1, (now ?? (delta > 0 ? 0 : 13)) + delta)));
+  const svgProps = {
+    role: "slider" as const,
+    tabIndex: 0,
+    "aria-label": label,
+    "aria-valuemin": 0,
+    "aria-valuemax": 12,
+    "aria-valuenow": selected ?? 0,
+    "aria-valuetext": selected === null ? undefined : valueText(selected),
+    className:
+      "h-auto w-full cursor-pointer touch-pan-y rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary",
+    onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
+      const month = monthAt(event);
+      if (month === null) return;
+      last.current = month;
+      setSelected((now) => (now === month ? null : month));
+    },
+    onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
+      const month = monthAt(event);
+      if (month === null) return;
+      if (event.buttons !== 0) {
+        if (month !== last.current) {
+          last.current = month;
+          setSelected(month);
+        }
+      } else if (event.pointerType === "mouse") {
+        setHover(month);
+      }
+    },
+    onPointerLeave: () => setHover(null),
+    onKeyDown: (event: KeyboardEvent<SVGSVGElement>) => {
+      if (event.key === "ArrowRight") step(1);
+      else if (event.key === "ArrowLeft") step(-1);
+      else if (event.key === "Home") setSelected(1);
+      else if (event.key === "End") setSelected(12);
+      else if (event.key === "Escape") setSelected(null);
+      else return;
+      event.preventDefault();
+    },
+  };
+  return { shown: hover ?? selected, svgProps };
+}
+
+type MonthPicker = ReturnType<typeof useMonthPicker>;
+
+/** The shaded column of the shown month, behind the bars and lines. */
+function MonthBand({ picker }: { picker: MonthPicker }) {
+  const slot = PLOT_W / 12;
+  return picker.shown === null ? null : (
+    <rect
+      x={LEFT + slot * (picker.shown - 1)}
+      y={TOP}
+      width={slot}
+      height={PLOT_H}
+      rx={3}
+      className="fill-muted"
+      aria-hidden
+    />
+  );
+}
+
+/** The values of the shown month, or the hint while none is. */
+function MonthReadout({
+  month,
+  locale,
+  year,
+  current,
+  previous,
+}: {
+  month: number | null;
+  locale: UiLocale;
+  year: string;
+  /** Null: this year has no value for that month yet. */
+  current: number | null;
+  previous: number;
+}) {
+  const { t } = useTranslation();
+  const names = useMonthNames(locale, "long");
+  return (
+    <p aria-live="polite" className="min-h-5 text-sm tabular-nums" data-testid="month-readout">
+      {month === null ? (
+        <span className="text-muted-foreground">{t("invoice.dashboard.pickMonth")}</span>
+      ) : (
+        <>
+          <span className="font-medium capitalize">{names[month - 1]}</span>
+          <span className="text-muted-foreground"> · </span>
+          {year}: {current === null ? "—" : formatMoney(current, locale)}
+          <span className="text-muted-foreground"> · </span>
+          {Number(year) - 1}: {formatMoney(previous, locale)}
+        </>
+      )}
+    </p>
   );
 }
 
@@ -110,14 +223,29 @@ export function MonthlyChart({
   const slot = PLOT_W / 12;
   const bar = Math.min(16, slot / 2 - 2);
   const height = (cents: number) => (Math.max(cents, 0) / max) * PLOT_H;
+  const valueText = (month: number) => {
+    const row = monthly[month - 1];
+    const now = row && month <= currentMonth ? formatMoney(row.currentCents, locale) : "—";
+    return `${year} ${now}, ${Number(year) - 1} ${formatMoney(row?.previousCents ?? 0, locale)}`;
+  };
+  const picker = useMonthPicker(label, valueText);
+  const point = picker.shown === null ? null : monthly[picker.shown - 1];
   return (
     <figure className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-sm font-medium">{label}</span>
         <Legend year={year} />
       </figcaption>
-      <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full">
+      <MonthReadout
+        month={picker.shown}
+        locale={locale}
+        year={year}
+        current={point && point.month <= currentMonth ? point.currentCents : null}
+        previous={point?.previousCents ?? 0}
+      />
+      <svg viewBox={`0 0 ${W} ${H}`} {...picker.svgProps}>
         <title>{label}</title>
+        <MonthBand picker={picker} />
         <Axis max={max} locale={locale} />
         {monthly.map((point) => {
           const center = LEFT + slot * (point.month - 0.5);
@@ -133,9 +261,7 @@ export function MonthlyChart({
                 height={previous}
                 rx={2}
                 className="fill-muted-foreground/40"
-              >
-                <title>{`${Number(year) - 1}: ${formatMoney(point.previousCents, locale)}`}</title>
-              </rect>
+              />
               {point.month <= currentMonth ? (
                 <rect
                   x={center + 1}
@@ -144,9 +270,7 @@ export function MonthlyChart({
                   height={current}
                   rx={2}
                   className="fill-primary"
-                >
-                  <title>{`${year}: ${formatMoney(point.currentCents, locale)}`}</title>
-                </rect>
+                />
               ) : null}
             </g>
           );
@@ -187,14 +311,29 @@ export function CumulativeChart({
   const path = (values: number[]) =>
     values.map((cents, index) => `${index === 0 ? "M" : "L"}${x(index)},${y(cents)}`).join(" ");
   const last = current.length - 1;
+  const valueText = (month: number) => {
+    const now = current[month - 1];
+    return `${year} ${now === undefined ? "—" : formatMoney(now, locale)}, ${Number(year) - 1} ${formatMoney(previous[month - 1] ?? 0, locale)}`;
+  };
+  const picker = useMonthPicker(label, valueText);
+  const at = picker.shown === null ? null : picker.shown - 1;
+  const currentAt = at === null ? null : (current[at] ?? null);
   return (
     <figure className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-sm font-medium">{label}</span>
         <Legend year={year} />
       </figcaption>
-      <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full">
+      <MonthReadout
+        month={picker.shown}
+        locale={locale}
+        year={year}
+        current={currentAt}
+        previous={at === null ? 0 : (previous[at] ?? 0)}
+      />
+      <svg viewBox={`0 0 ${W} ${H}`} {...picker.svgProps}>
         <title>{label}</title>
+        <MonthBand picker={picker} />
         <Axis max={max} locale={locale} />
         <path
           d={path(previous)}
@@ -204,8 +343,16 @@ export function CumulativeChart({
           strokeDasharray="4 3"
         />
         <path d={path(current)} fill="none" className="stroke-primary" strokeWidth={2.5} />
-        {last >= 0 ? (
+        {at === null && last >= 0 ? (
           <circle cx={x(last)} cy={y(current[last] ?? 0)} r={4} className="fill-primary" />
+        ) : null}
+        {at !== null ? (
+          <>
+            <circle cx={x(at)} cy={y(previous[at] ?? 0)} r={4} className="fill-muted-foreground" />
+            {currentAt !== null ? (
+              <circle cx={x(at)} cy={y(currentAt)} r={4} className="fill-primary" />
+            ) : null}
+          </>
         ) : null}
         <MonthLabels locale={locale} />
       </svg>
