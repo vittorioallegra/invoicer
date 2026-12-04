@@ -9,7 +9,7 @@ import { ClientsImport } from "../components/clients-import";
 import { ImportResult } from "../components/import-result";
 import { Page } from "../components/page";
 import { Banner } from "../components/ui/banner";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Button } from "../components/ui/button";
 import {
   type ImportOutcome,
   type ImportProgress,
@@ -225,7 +225,8 @@ export function ImportPage() {
   const kind = search.kind ?? "invoices";
   return (
     <Page title={t("import.title")} back={SETTINGS_BACK}>
-      <nav aria-label={t("import.title")} className="flex flex-wrap gap-2">
+      {/* Tabs: the page is the same, only what is imported changes (links, so the URL follows). */}
+      <nav aria-label={t("import.title")} className="flex border-b border-border">
         {IMPORT_KINDS.map((value) => (
           <Link
             key={value}
@@ -233,7 +234,10 @@ export function ImportPage() {
             search={{ kind: value }}
             aria-current={value === kind ? "page" : undefined}
             className={cn(
-              buttonVariants({ variant: value === kind ? "default" : "secondary", size: "sm" }),
+              "-mb-px flex min-h-11 flex-1 items-center justify-center border-b-2 px-6 text-sm font-medium transition-colors sm:flex-none",
+              value === kind
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {t(`import.kinds.${value}`)}
