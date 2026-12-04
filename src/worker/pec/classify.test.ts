@@ -77,6 +77,20 @@ describe("PEC message classification", () => {
     expect(plain).toMatchObject({ kind: "sdi_message", assignedAddress: null });
   });
 
+  it("reads the address a received invoice's delivery mail names", async () => {
+    const named = await classify(
+      receivedInvoiceMessage({ id: "f9", assignedAddress: "sdi57@pec.fatturapa.it" }),
+    );
+    expect(named).toMatchObject({
+      kind: "received_invoice",
+      assignedAddress: "sdi57@pec.fatturapa.it",
+    });
+    expect(await classify(receivedInvoiceMessage({ id: "f10" }))).toMatchObject({
+      kind: "received_invoice",
+      assignedAddress: null,
+    });
+  });
+
   it("trusts the sender the provider certifies, not the inner From header", async () => {
     const genuine = receivedInvoiceMessage({ id: "f1" });
     expect(await classify(genuine)).toMatchObject({ kind: "received_invoice" });

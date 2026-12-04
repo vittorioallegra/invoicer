@@ -4,7 +4,13 @@ import { REJECTION_WINDOW_DAYS } from "../../shared/invoice";
 import { applyMigrations } from "../auth/test-helpers";
 import { processOutbox } from "../outbox";
 import { pollMailbox } from "./poll";
-import { otherPecMail, plainMail, providerReceipt, sdiMessage } from "./receipt-fixtures";
+import {
+  otherPecMail,
+  plainMail,
+  providerReceipt,
+  receivedInvoiceMessage,
+  sdiMessage,
+} from "./receipt-fixtures";
 import { pollEnv, resetPolling, seedInvoice, useMailbox } from "./test-support";
 
 const SENT = "out-1@pec.example";
@@ -378,5 +384,19 @@ describe("what is not about our invoices", () => {
     });
     await pollMailbox(pollEnv);
     expect(await address()).toBe("sdi58@pec.fatturapa.it");
+  });
+
+  it("takes the address from the mail delivering a received invoice, before any send", async () => {
+    // The first poll only marks where the mailbox stands.
+    const server = useMailbox([{ uid: 1, source: plainMail("seed") }]);
+    await pollMailbox(pollEnv);
+    server.add({
+      uid: 2,
+      source: receivedInvoiceMessage({ id: "inv-a", assignedAddress: "sdi57@pec.fatturapa.it" }),
+    });
+    await pollMailbox(pollEnv);
+    const rows = await all<{ a: string | null }>("SELECT sdi_pec_address AS a FROM settings");
+    expect(rows[0]?.a).toBe("sdi57@pec.fatturapa.it");
+    expect(await count("received_invoices")).toBe(1);
   });
 });

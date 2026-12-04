@@ -231,6 +231,8 @@ export function receivedInvoiceMessage(o: {
   content?: string;
   date?: string;
   padding?: number;
+  /** The address the delivery mail tells to use for the next sends (the real notice's text). */
+  assignedAddress?: string;
 }): string {
   const fileName = o.fileName ?? "IT09876543211_00007.xml";
   const body = `<?xml version="1.0"?><p:FatturaElettronica versione="FPR12"><x>${"a".repeat(o.padding ?? 0)}</x></p:FatturaElettronica>`;
@@ -245,6 +247,8 @@ export function receivedInvoiceMessage(o: {
       { name: fileName, content: o.content ?? body, encoding: "base64" },
       { name: `${fileName.replace(/\.xml(\.p7m)?$/i, "")}_MT_001.xml`, content: "<MT/>" },
     ],
+    "in",
+    o.assignedAddress ? sdiNoticeText(fileName, o.assignedAddress) : undefined,
   );
   return pecEnvelope({
     tipo: "posta-certificata",

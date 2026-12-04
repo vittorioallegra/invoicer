@@ -232,18 +232,7 @@ export async function planEffects(
           ? { description: c.receipt.description }
           : {};
     const statements = [
-      // A SdI message may name the address to use from now on (the first reply does, and a later
-      // one can change it): the newest notice wins; a message that names none changes nothing.
-      ...(c.assignedAddress
-        ? [
-            db
-              .prepare(
-                `INSERT INTO settings (id, sdi_pec_address) VALUES (1, ?1)
-                 ON CONFLICT(id) DO UPDATE SET sdi_pec_address = ?1`,
-              )
-              .bind(c.assignedAddress),
-          ]
-        : []),
+      ...assignedAddressStatement(db, c.assignedAddress),
       resolveUnknown(db, m, now),
       eventStatement(db, { sourceId, type: c.type, m, payload, occurredAt }, now),
     ];
@@ -289,6 +278,7 @@ export async function planEffects(
     const sender = await senderOf(db, c.fileName);
     return {
       statements: [
+        ...assignedAddressStatement(db, c.assignedAddress),
         db
           .prepare(
             `INSERT INTO received_invoices (id, pec_message_id, parse_status, file_id, created_at)
@@ -302,4 +292,21 @@ export async function planEffects(
   }
 
   return done;
+}
+
+/**
+ * An SdI message (a reply, or the mail delivering a received invoice) may name the address to
+ * use from now on, and a later one can change it: the newest notice wins; a message that names
+ * none changes nothing.
+ */
+function assignedAddressStatement(db: D1Database, address: string | null): D1PreparedStatement[] {
+  if (!address) return [];
+  return [
+    db
+      .prepare(
+        `INSERT INTO settings (id, sdi_pec_address) VALUES (1, ?1)
+         ON CONFLICT(id) DO UPDATE SET sdi_pec_address = ?1`,
+      )
+      .bind(address),
+  ];
 }

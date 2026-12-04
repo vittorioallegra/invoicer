@@ -60,6 +60,8 @@ export type Classification = Common &
         attachment: ParsedAttachment | null;
         fileName: string;
         sender: string;
+        /** The address the message tells to use for the next sends, when it names one. */
+        assignedAddress: string | null;
       }
   );
 
@@ -121,6 +123,7 @@ export function classifyEnvelope(envelope: ParsedPecEnvelope): Classification {
       attachment: invoice,
       fileName: invoice.filename,
       sender,
+      assignedAddress: parseAssignedSdiAddress(inner.text),
     };
   }
   for (const attachment of inner.attachments) {
@@ -180,7 +183,14 @@ export function classifyLarge(source: Uint8Array): Classification {
   for (const match of text.matchAll(/\bname\*?=\s*"?([^";\r\n]+)"?/gi)) {
     const fileName = (match[1] ?? "").trim();
     if (isInvoiceFileName(fileName)) {
-      return { ...common, kind: "received_invoice", attachment: null, fileName, sender };
+      return {
+        ...common,
+        kind: "received_invoice",
+        attachment: null,
+        fileName,
+        sender,
+        assignedAddress: null,
+      };
     }
   }
   return { ...common, kind: "ignored" };
