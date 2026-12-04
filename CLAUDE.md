@@ -52,6 +52,7 @@ Keep this list in sync with `package.json`. Requires Node 26+ and pnpm (see `pac
 - Settings subpages (forms, lists, guides) fill the whole width of the content area (`max-w-4xl` in `app-shell.tsx`): no `max-w-*` on a page's own blocks; only a lone control (the language select) is capped.
 - Import page: the kinds (Invoices, Clients) are tab-style links (`?kind=`), an underlined active tab, not buttons.
 - File chooser: `components/file-picker.tsx` (button on the left, to its right "No file selected", the file name for one file, "N files selected" for several; the native input is hidden and driven by the button).
+- Touch screens behave natively (`styles.css`, `pointer: coarse`): no text selection, no long-press link preview or callout, no tap flash; inputs stay selectable and a value worth copying opts in with `select-text` (the SdI address) or gets a copy button.
 - Transient feedback (saved, action failed) goes through `toast()` from `components/ui/toast.tsx`, never a page banner; `Banner` is for persistent page messages.
 - Security: the CSP in `src/shared/csp.ts` must equal `public/_headers` (tested); no inline script or eval (`script-src 'self' 'wasm-unsafe-eval'`: the extra source only lets xmllint-wasm compile),
   `connect-src 'self'`; state-changing `/api/*` calls need a matching `Origin`.

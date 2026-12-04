@@ -24,7 +24,7 @@ export function SdiPage() {
         ) : null}
         {query.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
         {query.data ? (
-          <p className="font-mono text-sm" data-testid="sdi-address">
+          <p className="select-text font-mono text-sm" data-testid="sdi-address">
             {query.data.pec.sdiAddress}
           </p>
         ) : null}

@@ -119,6 +119,32 @@
     overflow: hidden;
   }
 
+  /*
+   * Touch screens (the installed app above all): the interface behaves like a native one. No text
+   * selection by a long press, no link or image callout (the preview that opens on a long press),
+   * no grey tap flash. Fields stay editable and selectable; a value worth copying opts in with
+   * `select-text` (the SdI address) or has a copy button.
+   */
+  @media (pointer: coarse) {
+    html {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input,
+    textarea,
+    [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
