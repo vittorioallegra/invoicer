@@ -14,6 +14,7 @@ import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
+import { PrimaryActionButton } from "../components/ui/primary-action";
 import { Sheet } from "../components/ui/sheet";
 import { toast } from "../components/ui/toast";
 import { SETTINGS_BACK } from "../lib/back-links";
@@ -183,6 +184,7 @@ export function PaymentMethodsPage() {
   const query = useQuery(paymentMethodsQuery);
   const [editing, setEditing] = useState<PaymentMethodRecord | "new" | null>(null);
   const methods = query.data?.paymentMethods ?? [];
+  // The empty state carries its own add button; with items the main action sits by the title.
   const add = (
     <Button onClick={() => setEditing("new")}>
       <Plus aria-hidden />
@@ -191,7 +193,19 @@ export function PaymentMethodsPage() {
   );
 
   return (
-    <Page title={t("paymentMethods.title")} back={SETTINGS_BACK}>
+    <Page
+      title={t("paymentMethods.title")}
+      back={SETTINGS_BACK}
+      primary={
+        methods.length > 0 ? (
+          <PrimaryActionButton
+            icon={<Plus aria-hidden />}
+            label={t("paymentMethods.add")}
+            onClick={() => setEditing("new")}
+          />
+        ) : undefined
+      }
+    >
       <p className="text-sm text-muted-foreground">{t("paymentMethods.intro")}</p>
       {query.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -208,30 +222,27 @@ export function PaymentMethodsPage() {
         />
       ) : null}
       {methods.length > 0 ? (
-        <>
-          <div>{add}</div>
-          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
-            {methods.map((method) => (
-              <li key={method.id}>
-                <button
-                  type="button"
-                  onClick={() => setEditing(method)}
-                  className="flex min-h-14 w-full flex-col items-start gap-0.5 px-4 py-3 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                >
-                  <span className="flex flex-wrap items-center gap-2 font-medium">
-                    {method.label}
-                    {method.isDefault ? (
-                      <span className="rounded-control bg-muted px-2 py-0.5 text-xs font-medium">
-                        {t("paymentMethods.defaultBadge")}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-sm text-muted-foreground">{maskIban(method.iban)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+          {methods.map((method) => (
+            <li key={method.id}>
+              <button
+                type="button"
+                onClick={() => setEditing(method)}
+                className="flex min-h-14 w-full flex-col items-start gap-0.5 px-4 py-3 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              >
+                <span className="flex flex-wrap items-center gap-2 font-medium">
+                  {method.label}
+                  {method.isDefault ? (
+                    <span className="rounded-control bg-muted px-2 py-0.5 text-xs font-medium">
+                      {t("paymentMethods.defaultBadge")}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-sm text-muted-foreground">{maskIban(method.iban)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
       <Sheet
         open={editing !== null}

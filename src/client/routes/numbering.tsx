@@ -15,6 +15,7 @@ import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
+import { PrimaryActionButton } from "../components/ui/primary-action";
 import { Sheet } from "../components/ui/sheet";
 import { toast } from "../components/ui/toast";
 import { SETTINGS_BACK } from "../lib/back-links";
@@ -218,6 +219,7 @@ export function NumberingPage() {
   const query = useQuery(numberingSeriesQuery);
   const [editing, setEditing] = useState<NumberingSeriesRecord | "new" | null>(null);
   const list = query.data?.series ?? [];
+  // The empty state carries its own add button; with items the main action sits by the title.
   const add = (
     <Button onClick={() => setEditing("new")}>
       <Plus aria-hidden />
@@ -226,7 +228,19 @@ export function NumberingPage() {
   );
 
   return (
-    <Page title={t("numbering.title")} back={SETTINGS_BACK}>
+    <Page
+      title={t("numbering.title")}
+      back={SETTINGS_BACK}
+      primary={
+        list.length > 0 ? (
+          <PrimaryActionButton
+            icon={<Plus aria-hidden />}
+            label={t("numbering.add")}
+            onClick={() => setEditing("new")}
+          />
+        ) : undefined
+      }
+    >
       <p className="text-sm text-muted-foreground">{t("numbering.intro")}</p>
       {query.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -243,32 +257,29 @@ export function NumberingPage() {
         />
       ) : null}
       {list.length > 0 ? (
-        <>
-          <div>{add}</div>
-          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
-            {list.map((series) => (
-              <li key={series.id}>
-                <button
-                  type="button"
-                  onClick={() => setEditing(series)}
-                  className="flex min-h-14 w-full flex-col items-start gap-0.5 px-4 py-3 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                >
-                  <span className="flex flex-wrap items-center gap-2 font-medium">
-                    {series.name}
-                    {series.isDefault ? (
-                      <span className="rounded-control bg-muted px-2 py-0.5 text-xs font-medium">
-                        {t("numbering.defaultBadge")}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {t("numbering.example", { example: formatInvoiceNumber(series, 1) })}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+          {list.map((series) => (
+            <li key={series.id}>
+              <button
+                type="button"
+                onClick={() => setEditing(series)}
+                className="flex min-h-14 w-full flex-col items-start gap-0.5 px-4 py-3 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              >
+                <span className="flex flex-wrap items-center gap-2 font-medium">
+                  {series.name}
+                  {series.isDefault ? (
+                    <span className="rounded-control bg-muted px-2 py-0.5 text-xs font-medium">
+                      {t("numbering.defaultBadge")}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {t("numbering.example", { example: formatInvoiceNumber(series, 1) })}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
       <Sheet
         open={editing !== null}
