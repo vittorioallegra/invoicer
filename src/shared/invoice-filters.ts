@@ -104,6 +104,13 @@ export interface DashboardStats {
   rejectedCount: number;
   /** Finalised invoices, not paid, past their due date (credit notes excluded). */
   overdueCount: number;
+  /**
+   * What the client will pay (total less ritenuta, credit notes subtracted) for the invoices of
+   * the three counts above that are in EUR; the counts themselves cover every currency.
+   */
+  toSendCents: number;
+  rejectedCents: number;
+  overdueCents: number;
   /** Invoiced in the current year; EUR is always listed first. */
   year: PeriodTotal[];
   /** Finalised invoices dated in the current year that have no lines: VAT counted as 0. */

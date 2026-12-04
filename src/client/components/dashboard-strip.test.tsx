@@ -52,6 +52,9 @@ describe("Home top strip", () => {
           toSendCount: 2,
           rejectedCount: 1,
           overdueCount: 3,
+          toSendCents: 244000,
+          rejectedCents: 12200,
+          overdueCents: 36600,
           year: [
             { currency: "EUR", invoicedCents: 156000, vatCents: 20000, contributionCents: 4000 },
           ],
@@ -88,8 +91,15 @@ describe("Home top strip", () => {
     const strip = await screen.findByRole("region", { name: "Overview" });
     const overdue = within(strip).getByRole("link", { name: /Overdue/ });
     expect(overdue.getAttribute("href")).toContain("status=overdue");
-    expect(overdue.textContent).toContain("3");
-    expect(within(strip).getByRole("link", { name: /Rejected/ }).textContent).toContain("1");
+    // Each count card reads like To collect: the amount, then how many invoices it covers.
+    expect(overdue.textContent).toMatch(/€\s?366\.00/);
+    expect(overdue.textContent).toContain("3 invoices");
+    const rejected = within(strip).getByRole("link", { name: /Rejected/ });
+    expect(rejected.textContent).toMatch(/€\s?122\.00/);
+    expect(rejected.textContent).toContain("1 invoice");
+    const toSend = within(strip).getByRole("link", { name: /To send/ });
+    expect(toSend.textContent).toMatch(/€\s?2,440\.00/);
+    expect(toSend.textContent).toContain("2 invoices");
     expect(within(strip).getByText("Invoiced in 2026")).toBeTruthy();
     // The year total also heads the top client's row.
     expect(within(strip).getAllByText(/^€\s?1,560\.00$/).length).toBeGreaterThan(0);

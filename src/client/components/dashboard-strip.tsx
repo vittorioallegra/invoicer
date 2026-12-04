@@ -9,17 +9,23 @@ import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 
+/** A link to the list of those invoices: what the client will pay for them, and how many they are. */
 function Count({
   status,
   label,
   count,
+  cents,
+  locale,
   tone,
 }: {
   status: InvoiceStatusFilter;
   label: string;
   count: number;
+  cents: number;
+  locale: UiLocale;
   tone?: "danger" | "warning";
 }) {
+  const { t } = useTranslation();
   const hot = count > 0 && tone !== undefined;
   return (
     <Link
@@ -31,7 +37,10 @@ function Count({
       <span
         className={`block text-xl font-semibold tabular-nums ${hot ? (tone === "danger" ? "text-danger" : "text-warning") : ""}`}
       >
-        {count}
+        {formatMoney(cents, locale)}
+      </span>
+      <span className="block text-sm text-muted-foreground">
+        {t("invoice.dashboard.invoiceCount", { count })}
       </span>
     </Link>
   );
@@ -66,7 +75,7 @@ export function DashboardStrip() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders never reorder
-            <Skeleton key={index} className="h-[74px]" />
+            <Skeleton key={index} className="h-[98px]" />
           ))}
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
@@ -96,17 +105,27 @@ export function DashboardStrip() {
   return (
     <section aria-label={t("invoice.dashboard.label")} className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Count status="to_send" label={t("invoice.dashboard.toSend")} count={stats.toSendCount} />
+        <Count
+          status="to_send"
+          label={t("invoice.dashboard.toSend")}
+          count={stats.toSendCount}
+          cents={stats.toSendCents}
+          locale={locale}
+        />
         <Count
           status="rejected"
           label={t("invoice.dashboard.rejected")}
           count={stats.rejectedCount}
+          cents={stats.rejectedCents}
+          locale={locale}
           tone="danger"
         />
         <Count
           status="overdue"
           label={t("invoice.dashboard.overdue")}
           count={stats.overdueCount}
+          cents={stats.overdueCents}
+          locale={locale}
           tone="warning"
         />
         <Figure

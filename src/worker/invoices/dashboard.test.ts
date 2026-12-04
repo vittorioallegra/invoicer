@@ -103,6 +103,14 @@ describe("dashboardStats", () => {
     expect(stats.overdueCount).toBe(2);
   });
 
+  it("gives what the client will pay for each of those, in EUR", async () => {
+    const stats = await dashboardStats(env.DB, NOW);
+    expect(stats.toSendCents).toBe(4000 + 1000);
+    expect(stats.rejectedCents).toBe(80000);
+    // o1 and old; the paid, not yet due and credit-note rows are left out like in the count.
+    expect(stats.overdueCents).toBe(50000 + 9900);
+  });
+
   it("totals the year in cents, credit notes subtracted, EUR first", async () => {
     const stats = await dashboardStats(env.DB, NOW);
     const sums = (currency: string, invoicedCents: number) => ({

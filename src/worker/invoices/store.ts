@@ -452,12 +452,28 @@ export async function dashboardStats(db: D1Database, now = new Date()): Promise<
     .bind(today)
     .all<InvoiceRow>();
   const unpaidTaxes = await loadTaxes(db, unpaid, unpaidWhere, [today]);
-  let toCollectCents = 0;
-  for (const row of unpaid) {
+  const payable = (row: InvoiceRow, taxes: Map<string, InvoiceTaxes>) => {
     const sign = row.document_type === "TD04" ? -1 : 1;
-    toCollectCents +=
-      sign * ((row.total_cents ?? 0) - (unpaidTaxes.get(row.id)?.ritenutaCents ?? 0));
+    return sign * ((row.total_cents ?? 0) - (taxes.get(row.id)?.ritenutaCents ?? 0));
+  };
+  let toCollectCents = 0;
+  let overdueCents = 0;
+  for (const row of unpaid) {
+    toCollectCents += payable(row, unpaidTaxes);
+    // The same rule as the overdue count: past its due date, credit notes left out.
+    if (row.document_type !== "TD04" && row.due_date !== null && row.due_date < today) {
+      overdueCents += payable(row, unpaidTaxes);
+    }
   }
+  // To send and rejected: the same figure, what the client will pay, for the invoices in EUR.
+  const sumOf = async (states: string) => {
+    const where = `i.state IN (${states}) AND i.currency = 'EUR' AND ?1 IS NOT NULL`;
+    const { results } = await db.prepare(`${SELECT} WHERE ${where}`).bind(today).all<InvoiceRow>();
+    const taxes = await loadTaxes(db, results, where, [today]);
+    return results.reduce((sum, row) => sum + payable(row, taxes), 0);
+  };
+  const toSendCents = await sumOf("'draft', 'planned'");
+  const rejectedCents = await sumOf("'rejected', 'rejected_expired'");
 
   const year = today.slice(0, 4);
   const previous = String(Number(year) - 1);
@@ -517,6 +533,9 @@ export async function dashboardStats(db: D1Database, now = new Date()): Promise<
     toSendCount: counts?.to_send ?? 0,
     rejectedCount: counts?.rejected ?? 0,
     overdueCount: counts?.overdue ?? 0,
+    toSendCents,
+    rejectedCents,
+    overdueCents,
     year: periodTotals(buckets.year),
     unknownVatCount,
     toCollectCents,
