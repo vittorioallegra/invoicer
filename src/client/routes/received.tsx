@@ -116,8 +116,8 @@ export function ReceivedPage() {
   const { reading, remaining } = useReadPending(query.data?.received);
   const all = query.data?.received ?? [];
   const currentYear = romeDateTime(new Date()).date.slice(0, 4);
-  const year = search.year ?? "all";
-  const items = filterReceived(all, search);
+  const year = search.year ?? currentYear;
+  const items = filterReceived(all, search, currentYear);
   const recap = receivedRecap(items);
   const years = receivedYears(all, currentYear);
   const suppliers = receivedSuppliers(all);
@@ -163,7 +163,7 @@ export function ReceivedPage() {
                   value={year}
                   onChange={(event) =>
                     setFilter({
-                      year: event.target.value === "all" ? undefined : event.target.value,
+                      year: event.target.value === currentYear ? undefined : event.target.value,
                     })
                   }
                 >

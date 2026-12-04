@@ -4,9 +4,8 @@ import type { ReceivedInvoiceRecord } from "./received";
 
 /**
  * Filters of the Received page, kept in the URL search params like those of the Invoices page. The
- * year is a four-digit year or `all` (absent: all years, unlike the Invoices page, so that an
- * invoice dated in December that arrives in January is never hidden); the sender is the key of a
- * supplier (`supplierKey`).
+ * year is a four-digit year or `all` (absent: the current year, as on the Invoices page); the
+ * sender is the key of a supplier (`supplierKey`).
  */
 export const receivedFiltersSchema = z.object({
   year: z.union([z.literal("all"), z.string().regex(/^\d{4}$/)]).optional(),
@@ -34,8 +33,9 @@ const yearOf = (record: ReceivedInvoiceRecord): number | null =>
 export function filterReceived(
   records: readonly ReceivedInvoiceRecord[],
   filters: ReceivedFilters,
+  currentYear: string,
 ): ReceivedInvoiceRecord[] {
-  const year = filters.year ?? "all";
+  const year = filters.year ?? currentYear;
   return records.filter((record) => {
     const recordYear = yearOf(record);
     if (year !== "all" && recordYear !== null && String(recordYear) !== year) return false;

@@ -56,16 +56,14 @@ const list = [
 ];
 
 describe("received filters", () => {
-  it("keeps every year by default, or one year (and what has no date yet)", () => {
-    expect(filterReceived(list, {})).toHaveLength(5);
-    expect(filterReceived(list, { year: "all" })).toHaveLength(5);
-    expect(filterReceived(list, { year: "2026" }).map((r) => r.id)).toEqual([
-      "a1",
-      "b1",
-      "c1",
-      "p1",
-    ]);
-    expect(filterReceived(list, { year: "2025" }).map((r) => r.id)).toEqual(["a2", "p1"]);
+  it("keeps the current year by default, or one year, or all (and what has no date yet)", () => {
+    const ids = (filters: Parameters<typeof filterReceived>[1], current = "2026") =>
+      filterReceived(list, filters, current).map((r) => r.id);
+    expect(ids({})).toEqual(["a1", "b1", "c1", "p1"]);
+    expect(ids({}, "2025")).toEqual(["a2", "p1"]);
+    expect(ids({ year: "all" })).toHaveLength(5);
+    expect(ids({ year: "2026" })).toEqual(["a1", "b1", "c1", "p1"]);
+    expect(ids({ year: "2025" })).toEqual(["a2", "p1"]);
   });
 
   it("filters by sender, whichever way the VAT number is written, and leaves unread ones out", () => {
@@ -73,14 +71,14 @@ describe("received filters", () => {
       supplierKey(list[3] as ReceivedInvoiceRecord),
     );
     const alpha = supplierKey(list[0] as ReceivedInvoiceRecord) as string;
-    expect(filterReceived(list, { year: "all", supplier: alpha }).map((r) => r.id)).toEqual([
-      "a1",
-      "a2",
-      "c1",
-    ]);
+    expect(filterReceived(list, { year: "all", supplier: alpha }, "2026").map((r) => r.id)).toEqual(
+      ["a1", "a2", "c1"],
+    );
     const beta = supplierKey(list[2] as ReceivedInvoiceRecord) as string;
     expect(beta).toBe("beta gmbh");
-    expect(filterReceived(list, { year: "all", supplier: beta }).map((r) => r.id)).toEqual(["b1"]);
+    expect(filterReceived(list, { year: "all", supplier: beta }, "2026").map((r) => r.id)).toEqual([
+      "b1",
+    ]);
   });
 
   it("lists the years, newest first and always the current one, and the senders by name", () => {

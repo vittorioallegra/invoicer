@@ -270,10 +270,15 @@ describe("received list filters and recap", () => {
   const recap = () =>
     screen.getByRole("region", { name: "Summary of the listed received invoices" });
 
-  it("lists every year by default with the recap of all of them, one amount per currency", async () => {
+  it("lists the current year by default, and every year once asked, with one recap amount per currency", async () => {
     serve(list);
-    await renderAt("/received");
+    const router = await renderAt("/received");
     await screen.findByRole("link", { name: /Alpha Srl.*No\. a1/ });
+    expect((screen.getByLabelText("Year") as HTMLSelectElement).value).toBe(String(thisYear));
+    expect(screen.queryByText(/No\. a2/)).toBeNull();
+    expect(within(recap()).getByText("2")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "all" } });
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ year: "all" }));
     expect(screen.getByText(/No\. a2/)).toBeTruthy();
     expect(within(recap()).getByText("3")).toBeTruthy();
     expect(within(recap()).getAllByText(/172[.,]00/).length).toBeGreaterThan(0);
@@ -284,10 +289,14 @@ describe("received list filters and recap", () => {
     serve(list);
     const router = await renderAt("/received");
     await screen.findByRole("link", { name: /Alpha Srl.*No\. a1/ });
-    fireEvent.change(screen.getByLabelText("Year"), { target: { value: String(thisYear) } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: String(thisYear - 1) } });
     await waitFor(() =>
-      expect(router.state.location.search).toMatchObject({ year: String(thisYear) }),
+      expect(router.state.location.search).toMatchObject({ year: String(thisYear - 1) }),
     );
+    expect(screen.queryByText(/No\. a1/)).toBeNull();
+    expect(screen.getByText(/No\. a2/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: String(thisYear) } });
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
     expect(screen.queryByText(/No\. a2/)).toBeNull();
     expect(within(recap()).getByText("2")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Sender"), { target: { value: "beta gmbh" } });

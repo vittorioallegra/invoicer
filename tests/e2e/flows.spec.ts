@@ -105,7 +105,8 @@ test("flow: client, invoice, send with the passkey, receipt, PDF and courtesy em
 
 test("flow: a supplier invoice arrives through the mailbox, is listed and marked paid", async () => {
   await deliver(page, origin, [{ type: "received_invoice" }]);
-  await page.goto("/received");
+  // The invoice in the fixture is dated 2025, and the list opens on the current year.
+  await page.goto("/received?year=all");
   await page.getByRole("link", { name: /ALPHA SRL/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: /ALPHA SRL/ })).toBeVisible();
   await expect(page.getByText("Unpaid", { exact: true })).toBeVisible();
