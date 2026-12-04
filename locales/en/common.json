@@ -1190,7 +1190,6 @@
     },
     "recap": {
       "label": "Summary of the listed received invoices",
-      "count": "Invoices",
       "received": "Received",
       "toPay": "To pay"
     }

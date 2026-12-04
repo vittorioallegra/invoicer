@@ -18,6 +18,7 @@ const rec = (over: Partial<ReceivedInvoiceRecord>): ReceivedInvoiceRecord => ({
   documentType: "TD01",
   currency: "EUR",
   totalCents: 10000,
+  vatCents: null,
   paymentFlag: "unpaid",
   paidDate: null,
   source: "import",
@@ -27,7 +28,7 @@ const rec = (over: Partial<ReceivedInvoiceRecord>): ReceivedInvoiceRecord => ({
 });
 
 const list = [
-  rec({ id: "a1", issueDate: "2026-03-10", totalCents: 12200 }),
+  rec({ id: "a1", issueDate: "2026-03-10", totalCents: 12200, vatCents: 2200 }),
   rec({ id: "a2", issueDate: "2025-11-02", totalCents: 5000, paymentFlag: "paid" }),
   rec({
     id: "b1",
@@ -44,6 +45,7 @@ const list = [
     issueDate: "2026-06-01",
     documentType: "TD04",
     totalCents: 2000,
+    vatCents: 360,
   }),
   rec({
     id: "p1",
@@ -90,18 +92,22 @@ describe("received filters", () => {
 describe("received recap", () => {
   it("sums per currency with credit notes subtracted, and counts what is listed to pay", () => {
     const recap = receivedRecap(list);
-    expect(recap.count).toBe(5);
     expect(recap.byCurrency).toEqual([
-      // 122,00 + 50,00 (paid) - 20,00 credit note; to pay: 122,00 - 20,00
-      { currency: "EUR", receivedCents: 12200 + 5000 - 2000, toPayCents: 12200 - 2000 },
-      { currency: "CHF", receivedCents: 800, toPayCents: 800 },
+      // 122,00 + 50,00 (paid) - 20,00 credit note; to pay: 122,00 - 20,00; VAT 22,00 - 3,60 (an
+      // invoice without VAT counts 0)
+      {
+        currency: "EUR",
+        receivedCents: 12200 + 5000 - 2000,
+        toPayCents: 12200 - 2000,
+        vatCents: 2200 - 360,
+      },
+      { currency: "CHF", receivedCents: 800, toPayCents: 800, vatCents: 0 },
     ]);
   });
 
   it("is zero in euro for an empty set", () => {
     expect(receivedRecap([])).toEqual({
-      count: 0,
-      byCurrency: [{ currency: "EUR", receivedCents: 0, toPayCents: 0 }],
+      byCurrency: [{ currency: "EUR", receivedCents: 0, toPayCents: 0, vatCents: 0 }],
     });
   });
 });

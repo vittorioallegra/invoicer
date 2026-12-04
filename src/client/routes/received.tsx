@@ -227,12 +227,25 @@ export function ReceivedPage() {
       ) : null}
       {query.data && all.length > 0 ? (
         <section aria-label={t("received.recap.label")}>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <Stat label={t("received.recap.count")}>
-              <span className="block text-xl font-semibold tabular-nums">{recap.count}</span>
-            </Stat>
+          <dl className="grid grid-cols-2 gap-3">
             <Stat label={t("received.recap.received")}>
-              <Amounts values={per((row) => row.receivedCents)} locale={locale} />
+              {recap.byCurrency.map((row) => (
+                <span key={row.currency} className="mb-2 block last:mb-0">
+                  <span className="block text-xl font-semibold tabular-nums">
+                    {formatMoney(row.receivedCents, locale, row.currency)}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">
+                    {t("invoice.recap.net", {
+                      amount: formatMoney(row.receivedCents - row.vatCents, locale, row.currency),
+                    })}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">
+                    {t("invoice.recap.vat", {
+                      amount: formatMoney(row.vatCents, locale, row.currency),
+                    })}
+                  </span>
+                </span>
+              ))}
             </Stat>
             <Stat label={t("received.recap.toPay")}>
               <Amounts values={per((row) => row.toPayCents)} locale={locale} />

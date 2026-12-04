@@ -12,6 +12,8 @@ export interface ReceivedInvoiceRecord {
   documentType: string | null;
   currency: string;
   totalCents: number | null;
+  /** VAT read from the file; null until it is read (or when there is no original to read). */
+  vatCents: number | null;
   paymentFlag: Exclude<PaymentState, "overdue">;
   paidDate: string | null;
   /** Found by the mailbox poll (`pec`) or imported by hand (`import`). */

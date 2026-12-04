@@ -383,6 +383,8 @@ export const receivedInvoices = sqliteTable(
     documentType: text("document_type"),
     currency: text("currency").notNull().default("EUR"),
     totalCents: integer("total_cents"),
+    /** VAT of the first document (sum of its VAT summary), as the browser read it; null until read. */
+    vatCents: integer("vat_cents"),
     paymentFlag: text("payment_flag", { enum: PAYMENT_STATES }).notNull().default("unpaid"),
     paidDate: text("paid_date"),
     createdAt: createdAt(),

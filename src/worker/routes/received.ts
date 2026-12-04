@@ -34,6 +34,7 @@ interface Row {
   document_type: string | null;
   currency: string;
   total_cents: number | null;
+  vat_cents: number | null;
   payment_flag: "unpaid" | "paid" | "overdue";
   paid_date: string | null;
   pec_message_id: string | null;
@@ -44,7 +45,7 @@ interface Row {
 }
 
 const SELECT = `SELECT r.id, r.parse_status, r.supplier_name, r.supplier_vat, r.number, r.issue_date,
-  r.document_type, r.currency, r.total_cents, r.payment_flag, r.paid_date, r.pec_message_id,
+  r.document_type, r.currency, r.total_cents, r.vat_cents, r.payment_flag, r.paid_date, r.pec_message_id,
   r.created_at, f.filename AS file_name, f.kind AS file_kind, f.size AS file_size
   FROM received_invoices r LEFT JOIN files f ON f.id = r.file_id`;
 
@@ -59,6 +60,7 @@ function toRecord(row: Row): ReceivedInvoiceRecord {
     documentType: row.document_type,
     currency: row.currency,
     totalCents: row.total_cents,
+    vatCents: row.vat_cents,
     paymentFlag: row.payment_flag === "paid" ? "paid" : "unpaid",
     paidDate: row.paid_date,
     source: row.pec_message_id ? "pec" : "import",
@@ -118,7 +120,8 @@ received.put("/:id/parsed", async (c) => {
           .run()
       : await c.env.DB.prepare(
           `UPDATE received_invoices SET parse_status = 'parsed', supplier_name = ?, supplier_vat = ?,
-             number = ?, issue_date = ?, document_type = ?, currency = ?, total_cents = ?
+             number = ?, issue_date = ?, document_type = ?, currency = ?, total_cents = ?,
+             vat_cents = ?
            WHERE id = ?`,
         )
           .bind(
@@ -129,6 +132,7 @@ received.put("/:id/parsed", async (c) => {
             body.summary.documentType,
             body.summary.currency,
             body.summary.totalCents,
+            body.summary.vatCents,
             id,
           )
           .run();
@@ -206,9 +210,9 @@ received.post("/import", async (c) => {
     await db
       .prepare(
         `INSERT INTO received_invoices (id, pec_message_id, parse_status, file_id, supplier_name,
-           supplier_vat, number, issue_date, document_type, currency, total_cents, payment_flag,
-           paid_date, created_at)
-         VALUES (?, NULL, 'parsed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           supplier_vat, number, issue_date, document_type, currency, total_cents, vat_cents,
+           payment_flag, paid_date, created_at)
+         VALUES (?, NULL, 'parsed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -220,6 +224,7 @@ received.post("/import", async (c) => {
         summary.documentType,
         summary.currency,
         summary.totalCents,
+        summary.vatCents,
         paid ? "paid" : "unpaid",
         paid ? summary.issueDate : null,
         Date.now(),

@@ -17,6 +17,18 @@ export function documentTotalCents(document: ReceivedDocument): number | null {
   return sum;
 }
 
+/** The document's VAT: the sum of its VAT summary rows; null when it has none or one is unreadable. */
+export function documentVatCents(document: ReceivedDocument): number | null {
+  if (document.vatSummary.length === 0) return null;
+  let sum = 0;
+  for (const row of document.vatSummary) {
+    const vat = decimalToCents(row.vat);
+    if (vat === null) return null;
+    sum += vat;
+  }
+  return sum;
+}
+
 /** The VAT id with its country, else the codice fiscale, as the lists show it. */
 export function vatIdOf(party: ReceivedInvoice["supplier"]): string | null {
   if (party.vatId) return `${party.vatId.country}${party.vatId.code}`;
@@ -37,5 +49,6 @@ export function summarizeInvoice(invoice: ReceivedInvoice): ReceivedSummary | nu
     documentType: document.documentType || "TD01",
     currency: /^[A-Z]{3}$/.test(document.currency) ? document.currency : "EUR",
     totalCents: documentTotalCents(document),
+    vatCents: documentVatCents(document),
   };
 }

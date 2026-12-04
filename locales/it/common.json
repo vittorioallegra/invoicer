@@ -1190,7 +1190,6 @@
     },
     "recap": {
       "label": "Riepilogo delle fatture ricevute in elenco",
-      "count": "Fatture",
       "received": "Ricevute",
       "toPay": "Da pagare"
     }

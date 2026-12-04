@@ -86,6 +86,8 @@ export const receivedSummarySchema = z.object({
   documentType: text(10).min(1),
   currency,
   totalCents: cents.nullable(),
+  /** VAT of the document (its VAT summary); null when the file gives none. */
+  vatCents: cents.nullable().default(null),
 });
 export type ReceivedSummary = z.infer<typeof receivedSummarySchema>;
 

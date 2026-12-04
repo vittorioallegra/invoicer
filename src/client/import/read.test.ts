@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseFatturaXml } from "../../shared/fatturapa";
 import { extractP7m, P7mError } from "./p7m";
 import { readImportFile } from "./read";
-import { documentTotalCents, summarizeInvoice } from "./summary";
+import { documentTotalCents, documentVatCents, summarizeInvoice } from "./summary";
 
 const xmlPath = new URL("../../shared/fatturapa/fixtures/IT01234567890_FPR01.xml", import.meta.url);
 const p7mPath = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
@@ -99,6 +99,19 @@ describe("invoice summary", () => {
       documentType: "TD01",
       currency: "EUR",
     });
+  });
+
+  it("sums the VAT of every VAT summary row, and has none when the file lists no row", () => {
+    const invoice = parseFatturaXml(text(xml));
+    expect(summarizeInvoice(invoice)?.vatCents).toBe(110);
+    const document = { ...(invoice.documents[0] as NonNullable<(typeof invoice.documents)[0]>) };
+    document.vatSummary = [
+      { vatRate: "22.00", natura: null, taxable: "100.00", vat: "22.00", reference: null },
+      { vatRate: "4.00", natura: null, taxable: "50.00", vat: "2.00", reference: null },
+    ];
+    expect(documentVatCents(document)).toBe(2400);
+    document.vatSummary = [];
+    expect(documentVatCents(document)).toBeNull();
   });
 
   it("falls back to the VAT summary when the file has no total", () => {

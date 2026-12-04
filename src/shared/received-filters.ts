@@ -80,10 +80,11 @@ export interface ReceivedCurrencyRecap {
   receivedCents: number;
   /** The ones not paid yet, credit notes subtracted. */
   toPayCents: number;
+  /** The VAT of the invoices that have it (credit notes subtracted); the others count as 0. */
+  vatCents: number;
 }
 
 export interface ReceivedRecap {
-  count: number;
   /** One entry per currency, EUR first. */
   byCurrency: ReceivedCurrencyRecap[];
 }
@@ -99,8 +100,10 @@ export function receivedRecap(records: readonly ReceivedInvoiceRecord[]): Receiv
       currency: record.currency,
       receivedCents: 0,
       toPayCents: 0,
+      vatCents: 0,
     };
     row.receivedCents += cents;
+    row.vatCents += credit ? -(record.vatCents ?? 0) : (record.vatCents ?? 0);
     if (credit || record.paymentFlag !== "paid") row.toPayCents += cents;
     totals.set(record.currency, row);
   }
@@ -110,6 +113,6 @@ export function receivedRecap(records: readonly ReceivedInvoiceRecord[]): Receiv
       a.currency.localeCompare(b.currency),
   );
   if (byCurrency.length === 0)
-    byCurrency.push({ currency: "EUR", receivedCents: 0, toPayCents: 0 });
-  return { count: records.length, byCurrency };
+    byCurrency.push({ currency: "EUR", receivedCents: 0, toPayCents: 0, vatCents: 0 });
+  return { byCurrency };
 }

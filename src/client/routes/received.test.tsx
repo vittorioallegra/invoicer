@@ -36,6 +36,7 @@ const record = (over: Partial<ReceivedInvoiceRecord>): ReceivedInvoiceRecord => 
   documentType: null,
   currency: "EUR",
   totalCents: null,
+  vatCents: null,
   paymentFlag: "unpaid",
   paidDate: null,
   source: "pec",
@@ -100,6 +101,7 @@ describe("received invoices (AC 10)", () => {
           documentType: "TD01",
           currency: "EUR",
           totalCents: 610,
+          vatCents: 110,
         },
       },
     ]);
@@ -256,7 +258,7 @@ describe("received list filters and recap", () => {
       throw new Error(`unexpected ${path}`);
     });
   const list = [
-    parsed("a1", { totalCents: 12200 }),
+    parsed("a1", { totalCents: 12200, vatCents: 2200 }),
     parsed("a2", { issueDate: `${thisYear - 1}-11-02`, totalCents: 5000, paymentFlag: "paid" }),
     parsed("b1", {
       supplierName: "Beta GmbH",
@@ -274,11 +276,13 @@ describe("received list filters and recap", () => {
     await screen.findByRole("link", { name: /Alpha Srl.*No\. a1/ });
     expect((screen.getByLabelText("Year") as HTMLSelectElement).value).toBe(String(thisYear));
     expect(screen.queryByText(/No\. a2/)).toBeNull();
-    expect(within(recap()).getByText("2")).toBeTruthy();
+    expect(within(recap()).getAllByText(/122[.,]00/).length).toBeGreaterThan(0);
+    expect(within(recap()).getByText(/Taxable amount\s+€\s?100[.,]00/)).toBeTruthy();
+    expect(within(recap()).getByText(/VAT\s+€\s?22[.,]00/)).toBeTruthy();
+    expect(within(recap()).queryByText("Invoices")).toBeNull();
     fireEvent.change(screen.getByLabelText("Year"), { target: { value: "all" } });
     await waitFor(() => expect(router.state.location.search).toMatchObject({ year: "all" }));
     expect(screen.getByText(/No\. a2/)).toBeTruthy();
-    expect(within(recap()).getByText("3")).toBeTruthy();
     expect(within(recap()).getAllByText(/172[.,]00/).length).toBeGreaterThan(0);
     expect(within(recap()).getAllByText(/CHF/).length).toBeGreaterThan(0);
   });
@@ -296,7 +300,6 @@ describe("received list filters and recap", () => {
     fireEvent.change(screen.getByLabelText("Year"), { target: { value: String(thisYear) } });
     await waitFor(() => expect(router.state.location.search).toEqual({}));
     expect(screen.queryByText(/No\. a2/)).toBeNull();
-    expect(within(recap()).getByText("2")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Sender"), { target: { value: "beta gmbh" } });
     await waitFor(() =>
       expect(router.state.location.search).toMatchObject({ supplier: "beta gmbh" }),
@@ -305,6 +308,59 @@ describe("received list filters and recap", () => {
     expect(screen.getByRole("link", { name: /Beta GmbH.*No\. b1/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(router.state.location.search).toEqual({}));
+  });
+
+  it("reads again, once, an invoice read before the VAT was kept, and leaves the others alone", async () => {
+    mocks.apiFile.mockResolvedValue({
+      bytes: fixture("IT01234567890_FPR01.xml.p7m"),
+      fileName: null,
+    });
+    const reported: { summary: { vatCents: number | null } }[] = [];
+    let stored = [
+      parsed("old", { original: { fileName: "a.p7m", kind: "received", size: 5783 } }),
+      parsed("done", {
+        vatCents: 0,
+        original: { fileName: "b.p7m", kind: "received", size: 5783 },
+      }),
+      parsed("noFile", {}),
+    ];
+    mocks.api.mockImplementation(
+      async (path: string, init?: { method?: string; body?: string }) => {
+        if (path === "/api/received" && !init) return { received: stored };
+        if (path === "/api/received/old/parsed" && init?.method === "PUT") {
+          reported.push(JSON.parse(init.body ?? "{}"));
+          stored = stored.map((item) => (item.id === "old" ? { ...item, vatCents: 110 } : item));
+          return { received: stored[0] };
+        }
+        throw new Error(`unexpected ${path}`);
+      },
+    );
+    await renderAt("/received?year=all");
+    await waitFor(() => expect(reported).toHaveLength(1));
+    expect(reported[0]?.summary.vatCents).toBe(110);
+    expect(mocks.apiFile).toHaveBeenCalledTimes(1);
+    expect(mocks.apiFile.mock.calls[0]?.[0]).toContain("/old/");
+    expect(await within(recap()).findByText(/VAT\s+€\s?1[.,]10/)).toBeTruthy();
+  });
+
+  it("does not mark an invoice failed when the second read of its file fails", async () => {
+    mocks.apiFile.mockRejectedValue(new Error("offline"));
+    const puts: unknown[] = [];
+    mocks.api.mockImplementation(async (path: string, init?: { method?: string }) => {
+      if (init?.method === "PUT") puts.push(path);
+      if (path === "/api/received") {
+        return {
+          received: [
+            parsed("old", { original: { fileName: "a.p7m", kind: "received", size: 5783 } }),
+          ],
+        };
+      }
+      throw new Error(`unexpected ${path}`);
+    });
+    await renderAt("/received?year=all");
+    await waitFor(() => expect(mocks.apiFile).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(puts).toEqual([]);
   });
 
   it("says when nothing matches the filters", async () => {

@@ -5,11 +5,17 @@ import { loadOriginal } from "../import/original";
 import { summarizeInvoice } from "../import/summary";
 import { receivedFileUrl, reportParsed } from "./received-api";
 
+/** An invoice read before the VAT was kept: it has its file but no VAT yet. */
+const lacksVat = (item: ReceivedInvoiceRecord) =>
+  item.parseStatus === "parsed" && item.original !== null && item.vatCents === null;
+
 /**
  * The Worker never parses invoices (10 ms CPU limit), so a received invoice found by the mailbox
  * poll waits as `pending` until a browser reads its file. This reads the pending ones one at a time
- * and reports each summary back; a file that cannot be read is reported as failed. Each invoice is
- * tried once per page load, so a failing report never loops.
+ * and reports each summary back; a file that cannot be read is reported as failed. Invoices read
+ * before the VAT was kept are read again the same way (a file always has a VAT summary, so each one
+ * is read once); a failure there changes nothing. Each invoice is tried once per page load, so a
+ * failing report never loops.
  */
 export function useReadPending(items: ReceivedInvoiceRecord[] | undefined): {
   reading: boolean;
@@ -22,7 +28,7 @@ export function useReadPending(items: ReceivedInvoiceRecord[] | undefined): {
 
   useEffect(() => {
     const todo = (items ?? []).filter(
-      (item) => item.parseStatus === "pending" && !tried.current.has(item.id),
+      (item) => (item.parseStatus === "pending" || lacksVat(item)) && !tried.current.has(item.id),
     );
     setRemaining(todo.length);
     if (todo.length === 0 || running.current) return;
@@ -30,6 +36,7 @@ export function useReadPending(items: ReceivedInvoiceRecord[] | undefined): {
     void (async () => {
       for (const [index, item] of todo.entries()) {
         tried.current.add(item.id);
+        const backfill = item.parseStatus === "parsed";
         try {
           const original = item.original;
           const loaded = await loadOriginal(
@@ -38,9 +45,9 @@ export function useReadPending(items: ReceivedInvoiceRecord[] | undefined): {
             original?.kind ?? "received",
           );
           const summary = summarizeInvoice(loaded.invoice);
-          await reportParsed(item.id, summary ? { summary } : null);
+          if (summary || !backfill) await reportParsed(item.id, summary ? { summary } : null);
         } catch {
-          await reportParsed(item.id, null).catch(() => undefined);
+          if (!backfill) await reportParsed(item.id, null).catch(() => undefined);
         }
         setRemaining(todo.length - index - 1);
       }

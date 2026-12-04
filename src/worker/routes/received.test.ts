@@ -29,6 +29,7 @@ const summary = {
   documentType: "TD01",
   currency: "EUR",
   totalCents: 12200,
+  vatCents: 2200,
 };
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -79,8 +80,21 @@ describe("/api/received", () => {
       number: "123",
       issueDate: "2026-10-05",
       totalCents: 12200,
+      vatCents: 2200,
       currency: "EUR",
     });
+
+    // Read again later (the invoice was read before the VAT was kept): the VAT is updated.
+    const again = await owner.json<{ received: ReceivedInvoiceRecord }>(
+      `/api/received/${id}/parsed`,
+      { method: "PUT", body: { status: "parsed", summary: { ...summary, vatCents: 2300 } } },
+    );
+    expect(again.body.received.vatCents).toBe(2300);
+    const none = await owner.json<{ received: ReceivedInvoiceRecord }>(
+      `/api/received/${id}/parsed`,
+      { method: "PUT", body: { status: "parsed", summary: { ...summary, vatCents: null } } },
+    );
+    expect(none.body.received.vatCents).toBeNull();
 
     const failed = await owner.json<{ received: ReceivedInvoiceRecord }>(
       `/api/received/${id}/parsed`,

@@ -1,0 +1,1 @@
+ALTER TABLE `received_invoices` ADD `vat_cents` integer;
