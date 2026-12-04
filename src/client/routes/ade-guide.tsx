@@ -40,15 +40,6 @@ export function AdeGuidePage() {
           </li>
         ))}
       </ol>
-      {query.data ? (
-        <section className="space-y-1">
-          <h2 className="text-base font-medium">{t("ade.sdiTitle")}</h2>
-          <p className="text-sm text-muted-foreground">{t("ade.sdiHint")}</p>
-          <p className="font-mono text-sm" data-testid="sdi-address">
-            {query.data.pec.sdiAddress}
-          </p>
-        </section>
-      ) : null}
       {query.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
       <Button
         className="w-fit"
@@ -58,6 +49,15 @@ export function AdeGuidePage() {
       >
         {done ? t("ade.undo") : t("ade.markDone")}
       </Button>
+      {query.data ? (
+        <section className="space-y-1">
+          <h2 className="text-base font-medium">{t("ade.sdiTitle")}</h2>
+          <p className="text-sm text-muted-foreground">{t("ade.sdiHint")}</p>
+          <p className="font-mono text-sm" data-testid="sdi-address">
+            {query.data.pec.sdiAddress}
+          </p>
+        </section>
+      ) : null}
     </Page>
   );
 }

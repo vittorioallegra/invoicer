@@ -58,16 +58,18 @@ beforeEach(() => mocks.api.mockReset());
 afterEach(cleanup);
 
 describe("AdE guide", () => {
-  it("puts the conservazione note right under the title and ends with the SdI address", async () => {
+  it("puts the conservazione note under the title, the done button under the steps and the SdI address last", async () => {
     serve("sdi57@pec.fatturapa.it");
     await renderPage();
     const address = await screen.findByTestId("sdi-address");
     expect(address.textContent).toBe("sdi57@pec.fatturapa.it");
     const note = screen.getByText("Invoicer does not do conservazione: the AdE service does.");
     const steps = screen.getByText("Register your PEC address").closest("ol") as HTMLElement;
-    // Document order: title, note, steps, SdI address.
+    const mark = screen.getByRole("button", { name: /mark/i });
+    // Document order: title, note, steps, the done button that confirms them, SdI address.
     expect(note.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(steps.compareDocumentPosition(address) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(steps.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(mark.compareDocumentPosition(address) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText(/read-only|assigned by/i)).toBeNull();
   });
 
