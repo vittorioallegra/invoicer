@@ -52,7 +52,7 @@ export function JobsStatus() {
       ) : null}
       {query.isError ? <Banner tone="danger">{t("common.error")}</Banner> : null}
       {query.data ? (
-        <dl className="max-w-2xl divide-y divide-border rounded-card border border-border text-sm">
+        <dl className="divide-y divide-border rounded-card border border-border text-sm">
           <div className="px-4 py-2">
             <dt className="font-medium">{t("settings.jobs.poll")}</dt>
             <dd className="text-muted-foreground">{state(query.data.poll)}</dd>
