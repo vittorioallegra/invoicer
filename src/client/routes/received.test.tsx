@@ -191,7 +191,7 @@ describe("received invoices (AC 10)", () => {
     await renderAt("/received/r1");
     const title = await screen.findByRole("heading", { level: 1, name: "SOCIETA' ALPHA SRL" });
     const column = title.parentElement as HTMLElement;
-    expect(within(column).getByText(/^No\. 123 · /)).toBeTruthy();
+    expect(within(column).getByText(/^No\. 123 dated /)).toBeTruthy();
     for (const chip of ["Unpaid", "Imported", "Credit note"]) {
       expect(within(column).getByText(chip)).toBeTruthy();
     }

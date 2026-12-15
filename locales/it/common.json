@@ -25,7 +25,10 @@
     "rejected_expired": "Scartata, scaduta",
     "paid": "Pagata",
     "unpaid": "Non pagata",
-    "overdue": "Scaduta"
+    "overdue": "Scaduta",
+    "overdueToday": "Scaduta oggi",
+    "overdueYesterday": "Scaduta ieri",
+    "overdueOn": "Scaduta il {{date}}"
   },
   "pages": {
     "home": {
@@ -508,6 +511,7 @@
     "newTitle": "Nuova fattura",
     "editTitle": "Fattura",
     "notFound": "Questa fattura non esiste.",
+    "numberDated": "del {{date}}",
     "numberYear": "N. {{number}}",
     "saved": "Salvata.",
     "imported": {

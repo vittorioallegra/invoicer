@@ -13,6 +13,7 @@ import { loadOriginal, originalType } from "../import/original";
 import { summarizeInvoice } from "../import/summary";
 import { RECEIVED_BACK } from "../lib/back-links";
 import { downloadBytes } from "../lib/invoice-download";
+import { numberDateLine } from "../lib/number-date";
 import { useOnline } from "../lib/online";
 import {
   receivedFileUrl,
@@ -90,12 +91,11 @@ export function ReceivedDetailPage() {
       back={RECEIVED_BACK}
       subtitle={
         data
-          ? [
+          ? (numberDateLine(
+              t,
               data.number ? t("received.view.number", { number: data.number }) : null,
               data.issueDate ? formatDate(data.issueDate, locale) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ") || undefined
+            ) ?? undefined)
           : undefined
       }
       chips={

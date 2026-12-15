@@ -25,6 +25,7 @@ import { Select } from "../components/ui/select";
 import { ListSkeleton } from "../components/ui/skeleton";
 import { CreditNoteBadge, ImportedBadge, StatusBadge } from "../components/ui/status-badge";
 import { rememberReceivedFilters } from "../lib/list-memory";
+import { numberDateLine } from "../lib/number-date";
 import { receivedListQuery } from "../lib/received-api";
 import { useReadPending } from "../lib/use-read-pending";
 
@@ -57,12 +58,11 @@ function Row({ item, locale }: { item: ReceivedInvoiceRecord; locale: UiLocale }
     ? (item.supplierName ?? "–")
     : (item.original?.fileName ?? t("received.list.unreadTitle"));
   const subtitle = parsed
-    ? [
+    ? numberDateLine(
+        t,
         item.number ? t("received.list.number", { number: item.number }) : null,
         item.issueDate ? formatDate(item.issueDate, locale) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
+      )
     : null;
   return (
     <li>

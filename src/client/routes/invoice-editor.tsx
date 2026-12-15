@@ -107,6 +107,7 @@ import {
   reissueInvoice,
   updateInvoice,
 } from "../lib/invoices-api";
+import { numberDateLine } from "../lib/number-date";
 import { useOnline } from "../lib/online";
 import { sdiErrorLine } from "../lib/sdi-error";
 import {
@@ -831,7 +832,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
   const headerName = record ? (client?.name ?? record.clientName ?? "") : "";
   const headerDateValue = record ? (record.issueDate ?? (form.invoiceDate || null)) : null;
   const headerDate = headerDateValue ? formatDate(headerDateValue, locale) : null;
-  const headerSubtitle = [printedNumber, headerDate].filter(Boolean).join(" · ");
+  const headerSubtitle = numberDateLine(t, printedNumber, headerDate) ?? "";
   const headerChips = record ? (
     <>
       {imported ? (
@@ -842,6 +843,7 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
       {payable ? (
         <StatusBadge
           status={record.paymentFlag}
+          dueDate={record.dueDate}
           detail={
             record.paymentFlag === "paid" && record.paidDate
               ? t("invoice.paid.paidOn", { date: formatDate(record.paidDate, locale) })

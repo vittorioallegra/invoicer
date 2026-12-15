@@ -19,6 +19,7 @@ import { clientsQuery } from "../lib/clients-api";
 import { downloadUrl } from "../lib/invoice-download";
 import { draftBody } from "../lib/invoice-form";
 import { createInvoice } from "../lib/invoices-api";
+import { numberDateLine } from "../lib/number-date";
 import { useOnline } from "../lib/online";
 import { paymentMethodsQuery } from "../lib/settings-api";
 import { OPEN_IN_EDIT } from "./invoice-editor";
@@ -128,17 +129,20 @@ export function ImportedInvoicePage({
       }
       back={INVOICE_LIST_BACK}
       subtitle={
-        [
+        numberDateLine(
+          t,
           record.number ? t("invoice.numberYear", { number: record.number }) : null,
           record.issueDate ? formatDate(record.issueDate, locale) : null,
-        ]
-          .filter(Boolean)
-          .join(" · ") || undefined
+        ) ?? undefined
       }
       chips={
         <>
           <ImportedBadge />
-          {credit ? <CreditNoteBadge /> : <StatusBadge status={record.paymentFlag} />}
+          {credit ? (
+            <CreditNoteBadge />
+          ) : (
+            <StatusBadge status={record.paymentFlag} dueDate={record.dueDate} />
+          )}
         </>
       }
       actions={

@@ -857,7 +857,7 @@ describe("Invoice editor", () => {
     await loaded();
     const title = await screen.findByRole("heading", { level: 1, name: "Acme S.r.l." });
     const column = title.parentElement as HTMLElement;
-    expect(within(column).getByText(/^No\. 7 · /)).toBeTruthy();
+    expect(within(column).getByText(/^No\. 7 dated /)).toBeTruthy();
     expect(within(column).getByText("Sent")).toBeTruthy();
     expect(
       (column.parentElement as HTMLElement).contains(

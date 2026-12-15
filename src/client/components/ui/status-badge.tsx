@@ -1,4 +1,7 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { romeDateTime } from "../../../shared/cron";
+import { formatDate, type UiLocale } from "../../../shared/format";
 import type { InvoiceState, PaymentState } from "../../../shared/invoice-state";
 import { isLateToSend, LATE_TO_SEND, STATUS_MAP, TONE_CLASSES } from "../../lib/status";
 import { cn } from "../../lib/utils";
@@ -8,16 +11,19 @@ export function StatusBadge({
   status,
   detail,
   invoiceDate,
+  dueDate,
   className,
 }: {
   status: InvoiceState | PaymentState;
   /** The invoice date of an invoice state: still to send with a past date turns the chip yellow. */
   invoiceDate?: string | null | undefined;
+  /** The due date of an overdue invoice: the label says when it fell due (today, yesterday, or the date). */
+  dueDate?: string | null | undefined;
   /** Extra context (for example the paid date): a tooltip, and read after the label. */
   detail?: string | undefined;
   className?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const entry =
     invoiceDate !== undefined && isLateToSend(status as InvoiceState, invoiceDate)
       ? { ...STATUS_MAP[status], ...LATE_TO_SEND }
@@ -33,7 +39,9 @@ export function StatusBadge({
       )}
     >
       <Icon aria-hidden className="size-3.5" />
-      {t(`status.${entry.label}`)}
+      {status === "overdue" && dueDate
+        ? overdueLabel(t, i18n.language.startsWith("it") ? "it" : "en", dueDate)
+        : t(`status.${entry.label}`)}
       {detail ? <span className="sr-only">{`, ${detail}`}</span> : null}
     </span>
   );
@@ -67,4 +75,17 @@ export function CreditNoteBadge({ className }: { className?: string }) {
       {t("received.docType.TD04")}
     </span>
   );
+}
+
+const DAY_MS = 86_400_000;
+
+/** "Overdue today", "Overdue yesterday" or "Overdue on <date>", by the due date in Rome time. */
+function overdueLabel(t: TFunction, locale: UiLocale, dueDate: string): string {
+  const today = romeDateTime(new Date()).date;
+  const days = Math.round(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) / DAY_MS,
+  );
+  if (days === 0) return t("status.overdueToday");
+  if (days === 1) return t("status.overdueYesterday");
+  return t("status.overdueOn", { date: formatDate(dueDate, locale) });
 }

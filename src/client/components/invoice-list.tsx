@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { formatDate, formatMoney, type UiLocale } from "../../shared/format";
 import type { InvoiceListScope, InvoiceSummary } from "../../shared/invoice";
 import { invoicesQuery } from "../lib/invoices-api";
+import { numberDateLine } from "../lib/number-date";
 import { Banner } from "./ui/banner";
 import { Button } from "./ui/button";
 import { ListSkeleton } from "./ui/skeleton";
@@ -21,15 +22,13 @@ function Row({ invoice, extra }: { invoice: InvoiceSummary; extra?: ReactNode })
   const credit = invoice.documentType === "TD04";
   // The invoice date only (the issue date of a sent invoice is that same date, as in the XML).
   const date = invoice.issueDate ?? invoice.invoiceDate;
-  const subtitle =
-    [
-      (invoice.number ?? invoice.requestedNumber)
-        ? t("invoice.list.number", { number: invoice.number ?? invoice.requestedNumber })
-        : null,
-      date !== null ? formatDate(date, locale) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ") || null;
+  const subtitle = numberDateLine(
+    t,
+    (invoice.number ?? invoice.requestedNumber)
+      ? t("invoice.list.number", { number: invoice.number ?? invoice.requestedNumber })
+      : null,
+    date !== null ? formatDate(date, locale) : null,
+  );
   // Same rule as the editor chip: finalised, not rejected, not a credit note.
   const payable =
     invoice.state !== "draft" &&
@@ -64,7 +63,9 @@ function Row({ invoice, extra }: { invoice: InvoiceSummary; extra?: ReactNode })
             {invoice.source === "imported" ? <ImportedBadge /> : null}
             {credit ? <CreditNoteBadge /> : null}
             <StatusBadge status={invoice.state} invoiceDate={invoice.invoiceDate} />
-            {payable ? <StatusBadge status={invoice.paymentFlag} /> : null}
+            {payable ? (
+              <StatusBadge status={invoice.paymentFlag} dueDate={invoice.dueDate} />
+            ) : null}
           </span>
         </span>
         <span className="flex flex-col items-end tabular-nums">

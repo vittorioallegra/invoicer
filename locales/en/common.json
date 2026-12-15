@@ -25,7 +25,10 @@
     "rejected_expired": "Rejected, expired",
     "paid": "Paid",
     "unpaid": "Unpaid",
-    "overdue": "Overdue"
+    "overdue": "Overdue",
+    "overdueToday": "Overdue today",
+    "overdueYesterday": "Overdue yesterday",
+    "overdueOn": "Overdue on {{date}}"
   },
   "pages": {
     "home": {
@@ -508,6 +511,7 @@
     "newTitle": "New invoice",
     "editTitle": "Invoice",
     "notFound": "This invoice does not exist.",
+    "numberDated": "dated {{date}}",
     "numberYear": "No. {{number}}",
     "saved": "Saved.",
     "imported": {
