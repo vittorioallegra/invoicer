@@ -330,7 +330,7 @@ describe("Invoice editor", () => {
     expect((screen.getByLabelText("Payment terms") as HTMLSelectElement).value).toBe("custom");
     expect((screen.getByLabelText("Days from invoice date") as HTMLInputElement).value).toBe("30");
     expect((screen.getByLabelText("Due date") as HTMLInputElement).value).toMatch(
-      /^\d{4}-\d{2}-\d{2}$/,
+      /^\d{2}\/\d{2}\/\d{4}$/,
     );
   });
 
@@ -366,16 +366,16 @@ describe("Invoice editor", () => {
     type("Client", "c1");
     type("Invoice date", "2026-11-10");
     const due = () => screen.getByLabelText("Due date") as HTMLInputElement;
-    expect(due().value).toBe("2026-12-10");
+    expect(due().value).toBe("10/12/2026");
     expect(due().readOnly).toBe(true);
     type("Payment terms", "eom_30");
-    expect(due().value).toBe("2026-12-31");
+    expect(due().value).toBe("31/12/2026");
     type("Payment terms", "custom");
     type("Days from invoice date", "90");
-    expect(due().value).toBe("2027-02-08");
+    expect(due().value).toBe("08/02/2027");
 
     type("Invoice date", "2026-11-20");
-    expect(due().value).toBe("2027-02-18");
+    expect(due().value).toBe("18/02/2027");
 
     type("Description", "Consulting");
     type("Unit price", "50");
@@ -402,15 +402,15 @@ describe("Invoice editor", () => {
     const due = () => screen.getByLabelText("Due date") as HTMLInputElement;
     type("Payment terms", "eom_15");
     expect(screen.queryByLabelText("Days from invoice date")).toBeNull();
-    expect(due().value).toBe("2026-12-15");
+    expect(due().value).toBe("15/12/2026");
     type("Payment terms", "eom_60");
-    expect(due().value).toBe("2027-01-31");
+    expect(due().value).toBe("31/01/2027");
     type("Payment terms", "custom");
     type("Days from invoice date", "5");
-    expect(due().value).toBe("2026-11-15");
+    expect(due().value).toBe("15/11/2026");
     type("Payment terms", "invoice_date");
     expect(screen.queryByLabelText("Days from invoice date")).toBeNull();
-    expect(due().value).toBe("2026-11-10");
+    expect(due().value).toBe("10/11/2026");
   });
 
   it("has no terms and no due date when the client has no default terms", async () => {
@@ -1461,7 +1461,7 @@ describe("Invoice editor", () => {
     action("Record payment");
     const dialog = await screen.findByRole("dialog");
     const date = within(dialog).getByLabelText("Payment date") as HTMLInputElement;
-    expect(date.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(date.value).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
     const save = within(dialog).getByRole("button", { name: "Save" }) as HTMLButtonElement;
     fireEvent.change(date, { target: { value: "" } });
     expect(save.disabled).toBe(true);

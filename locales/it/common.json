@@ -131,8 +131,13 @@
     "retry": "Riprova",
     "error": "Qualcosa è andato storto.",
     "cancel": "Annulla",
-    "today": "Oggi",
-    "clear": "Cancella"
+    "datePlaceholder": "gg/mm/aaaa",
+    "openCalendar": "Apri calendario",
+    "selectDate": "Seleziona data",
+    "chooseMonthYear": "scegli mese e anno",
+    "previousMonth": "Mese precedente",
+    "nextMonth": "Mese successivo",
+    "ok": "OK"
   },
   "money": {
     "amount": "Importo"

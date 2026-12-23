@@ -131,8 +131,13 @@
     "retry": "Try again",
     "error": "Something went wrong.",
     "cancel": "Cancel",
-    "today": "Today",
-    "clear": "Clear"
+    "datePlaceholder": "dd/mm/yyyy",
+    "openCalendar": "Open calendar",
+    "selectDate": "Select date",
+    "chooseMonthYear": "choose month and year",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "ok": "OK"
   },
   "money": {
     "amount": "Amount"
