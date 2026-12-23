@@ -648,12 +648,11 @@
       "recordTitle": "Registra pagamento",
       "date": "Data del pagamento",
       "save": "Salva",
-      "undo": "Annulla pagamento",
-      "undoTitle": "Annulla pagamento",
-      "undoBody": "La fattura torna non pagata e la data di pagamento viene cancellata.",
-      "undoConfirm": "Annulla pagamento",
+      "undo": "Revoca",
       "recorded": "Pagamento registrato",
-      "undone": "Pagamento annullato"
+      "undone": "Pagamento revocato",
+      "edit": "Modifica pagamento",
+      "updated": "Pagamento aggiornato"
     },
     "actions": {
       "download": "Scarica",

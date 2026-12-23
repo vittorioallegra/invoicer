@@ -220,7 +220,7 @@ describe("imported invoice", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "Edit",
       "Duplicate",
-      "Undo payment",
+      "Edit payment",
       "Download original",
     ]);
   });

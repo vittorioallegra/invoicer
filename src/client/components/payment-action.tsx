@@ -14,7 +14,8 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The payment dialog of a finalised invoice, opened from its actions menu: "Record payment" (the
- * payment date, today by default) while it is unpaid, "Undo payment" (a confirmation) once paid.
+ * payment date, today by default) while it is unpaid; "Edit payment" once paid, to change the date
+ * or undo the payment.
  */
 export function PaymentDialog({
   record,
@@ -30,61 +31,66 @@ export function PaymentDialog({
   const { t } = useTranslation();
   const online = useOnline();
   const queryClient = useQueryClient();
-  const [date, setDate] = useState(today);
   const paid = record.paymentFlag === "paid";
+  const stored = paid ? record.paidDate : null;
+  const [date, setDate] = useState(stored ?? today);
 
   useEffect(() => {
-    if (open) setDate(today);
-  }, [open, today]);
+    if (open) setDate(stored ?? today);
+  }, [open, stored, today]);
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (undo: boolean) =>
       patchInvoice(
         record.id,
-        paid ? { paymentFlag: "unpaid" } : { paymentFlag: "paid", paidDate: date },
+        undo ? { paymentFlag: "unpaid" } : { paymentFlag: "paid", paidDate: date },
       ),
-    onSuccess: async () => {
+    onSuccess: async (_data, undo) => {
       onOpenChange(false);
       await queryClient.invalidateQueries({ queryKey: ["invoices"] });
       await queryClient.invalidateQueries({ queryKey: ["invoice", record.id] });
-      toast.success(t(paid ? "invoice.paid.undone" : "invoice.paid.recorded"));
+      toast.success(
+        t(undo ? "invoice.paid.undone" : paid ? "invoice.paid.updated" : "invoice.paid.recorded"),
+      );
     },
     onError: () => toast.error(t("common.error")),
   });
 
-  const valid = paid || DATE_ONLY.test(date);
+  // A recorded payment is saved again only with another date.
+  const valid = DATE_ONLY.test(date) && date !== stored;
+  const busy = !online || save.isPending;
   return (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
       side="responsive"
-      title={t(paid ? "invoice.paid.undoTitle" : "invoice.paid.recordTitle")}
-      {...(paid ? { description: t("invoice.paid.undoBody") } : {})}
+      title={t(paid ? "invoice.paid.edit" : "invoice.paid.recordTitle")}
     >
       <form
         noValidate
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (valid && online && !save.isPending) save.mutate();
+          if (valid && !busy) save.mutate(false);
         }}
       >
-        {paid ? null : (
-          <Field label={t("invoice.paid.date")} className="max-w-xs">
-            {(c) => <DatePicker {...c} value={date} onChange={(e) => setDate(e.target.value)} />}
-          </Field>
-        )}
+        <Field label={t("invoice.paid.date")}>
+          {(c) => <DatePicker {...c} value={date} onChange={(e) => setDate(e.target.value)} />}
+        </Field>
         <SheetFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             {t("common.cancel")}
           </Button>
-          <Button
-            type="submit"
-            variant={paid ? "destructive" : "default"}
-            disabled={!online || !valid || save.isPending}
-          >
-            {t(paid ? "invoice.paid.undoConfirm" : "invoice.paid.save")}
-          </Button>
+          <div className="flex gap-2">
+            {paid ? (
+              <Button variant="destructive" disabled={busy} onClick={() => save.mutate(true)}>
+                {t("invoice.paid.undo")}
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={busy || !valid}>
+              {t("invoice.paid.save")}
+            </Button>
+          </div>
         </SheetFooter>
       </form>
     </Sheet>

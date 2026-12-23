@@ -1476,7 +1476,7 @@ describe("Invoice editor", () => {
     });
   });
 
-  it("shows a Paid chip with the date and offers Undo payment after a confirmation", async () => {
+  it("shows a Paid chip with the date and offers Edit payment, to change the date or revoke", async () => {
     serve({
       invoice: record({
         state: "delivered",
@@ -1492,9 +1492,23 @@ describe("Invoice editor", () => {
     expect(chip.textContent).toContain("Paid");
     openActions();
     expect(screen.queryByRole("menuitem", { name: "Record payment" })).toBeNull();
-    action("Undo payment");
+    action("Edit payment");
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Undo payment" }));
+    const date = within(dialog).getByLabelText("Payment date") as HTMLInputElement;
+    expect(date.value).toBe("12/12/2026");
+    const save = within(dialog).getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(date, { target: { value: "2026-12-14" } });
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(patchBody()).toEqual({ paymentFlag: "paid", paidDate: "2026-12-14" });
+    });
+    mocks.api.mockClear();
+    openActions();
+    action("Edit payment");
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Revoke" }),
+    );
     await waitFor(() => {
       expect(patchBody()).toEqual({ paymentFlag: "unpaid" });
     });

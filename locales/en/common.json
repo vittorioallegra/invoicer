@@ -648,12 +648,11 @@
       "recordTitle": "Record payment",
       "date": "Payment date",
       "save": "Save",
-      "undo": "Undo payment",
-      "undoTitle": "Undo payment",
-      "undoBody": "The invoice goes back to unpaid and its payment date is cleared.",
-      "undoConfirm": "Undo payment",
+      "undo": "Revoke",
       "recorded": "Payment recorded",
-      "undone": "Payment undone"
+      "undone": "Payment revoked",
+      "edit": "Edit payment",
+      "updated": "Payment updated"
     },
     "actions": {
       "download": "Download",

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { CircleCheck, CircleX, Copy, Download, Ellipsis, Pencil } from "lucide-react";
+import { CalendarCheck, CircleCheck, Copy, Download, Ellipsis, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { romeDateTime } from "../../shared/cron";
@@ -101,8 +101,8 @@ export function ImportedInvoicePage({
     });
     items.push({
       key: "payment",
-      label: t(paid ? "invoice.paid.undo" : "invoice.paid.record"),
-      icon: paid ? <CircleX aria-hidden /> : <CircleCheck aria-hidden />,
+      label: t(paid ? "invoice.paid.edit" : "invoice.paid.record"),
+      icon: paid ? <CalendarCheck aria-hidden /> : <CircleCheck aria-hidden />,
       disabled: !online,
       reason: online ? undefined : t("offline.reason"),
       onSelect: () => setPaying(true),

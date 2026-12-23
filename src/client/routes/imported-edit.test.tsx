@@ -171,7 +171,7 @@ describe("imported invoice, never edited", () => {
     expect(screen.getByText("Imported")).toBeTruthy();
     noSendActions();
     await openActions();
-    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment", "Download original"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Edit payment", "Download original"]);
   });
 
   it("copies the content of the file as a new draft, without number or date", async () => {
@@ -260,7 +260,7 @@ describe("imported invoice, never edited", () => {
     // Back on the standard view of the edited invoice.
     expect(await screen.findByText("Saved.")).toBeTruthy();
     await openActions();
-    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment", "Download original"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Edit payment", "Download original"]);
   });
 
   it("goes back to the file view on Cancel", async () => {
@@ -281,7 +281,7 @@ describe("imported invoice, never edited", () => {
     await renderAt("/invoices/i1");
     await screen.findByText(/only its number, date, customer and total were imported/);
     await openActions();
-    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Edit payment"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
     expect(((await screen.findByLabelText("Unit price")) as HTMLInputElement).value).toBe("610,00");
     expect(screen.getByText(/The invoice has no original file: one line/)).toBeTruthy();
@@ -329,7 +329,7 @@ describe("imported invoice, edited", () => {
     expect(mocks.apiFile).not.toHaveBeenCalled();
     noSendActions();
     await openActions();
-    expect(menu()).toEqual(["Edit", "Duplicate", "Undo payment", "Download original"]);
+    expect(menu()).toEqual(["Edit", "Duplicate", "Edit payment", "Download original"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Download original" }));
     expect(mocks.downloadUrl).toHaveBeenCalledWith("/api/invoices/i1/original");
   });

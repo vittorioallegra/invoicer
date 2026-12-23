@@ -220,7 +220,7 @@ settle the open ones):
   ("More actions"); there are no buttons under the form. The menu lists "Edit", "Preview" (see the PDF section), "Duplicate", and
   "Delete" last (red, separated, unsent invoices only; it opens a confirmation dialog "Delete the
   invoice?" with Cancel and "Confirm delete"). A finalised invoice has no Finalize; its menu has
-  Duplicate, Create credit note (issued invoices), Record/Undo payment, Download PDF and Download
+  Duplicate, Create credit note (issued invoices), Record/Edit payment, Download PDF and Download
   XML, and no Edit or Delete. "Edit" enters edit mode: the title actions disappear, the fields become
   editable (the focus goes to the first field) and under the form are Cancel (secondary) and Save
   (primary, right). Save stores and returns to view mode (toast), with the focus back on the "⋯" button.
@@ -233,7 +233,7 @@ settle the open ones):
   reloading the tab shows the browser's prompt); the editor's own navigations (after a save, a
   confirmed discard) are not blocked.
 - Editor actions. Confirmation dialogs (Finalize,
-  Record payment, Undo payment) are one responsive dialog: a bottom sheet on phones and a centered
+  Record payment, Edit payment) are one responsive dialog: a bottom sheet on phones and a centered
   modal (at most 32rem wide) from the `md` breakpoint up, with a title, a body and a footer with
   Cancel (secondary, left) and the primary action (right); the client, payment method and
   numbering forms stay side sheets. "Finalize" opens a confirmation dialog: the invoice will be checked (complete
@@ -258,8 +258,9 @@ settle the open ones):
   next to the state badge a finalised invoice shows a "Paid" chip (with "Paid on <date>" as its
   tooltip and accessible detail) or an "Unpaid" chip; "Record payment" opens a small dialog with
   the payment date (default today, Europe/Rome) and Cancel / Save (disabled until the date is
-  valid); for a paid invoice the menu item is "Undo payment", with a confirmation, and sets it back
-  to unpaid. A finalised invoice shows no "read-only" banner (the disabled fields say it) and no disabled controls: the "Add line" and the client "New"/"Edit" buttons are absent, while the "Contributo, ritenuta e bollo" disclosure still opens and shows its content read-only (its toggle is never disabled, only the fields inside); only
+  valid); for a paid invoice the menu item is "Edit payment": the same dialog with the recorded date
+  (Save disabled until it changes) and a red "Revoke" button, in the same row as the others, that
+  sets the invoice back to unpaid. A finalised invoice shows no "read-only" banner (the disabled fields say it) and no disabled controls: the "Add line" and the client "New"/"Edit" buttons are absent, while the "Contributo, ritenuta e bollo" disclosure still opens and shows its content read-only (its toggle is never disabled, only the fields inside); only
   the state message of the sending flow (waiting for the receipt or the SdI outcome) is shown. There is no payment section and no transmission section on the invoice page (the
   attempts are not listed); only what needs an action stays, such as a send that was not completed
   or whose outcome is unknown, and the Send / Edit buttons of a finalised invoice that was not handed over. In the line cards the move

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import {
+  CalendarCheck,
   CircleCheck,
-  CircleX,
   Copy,
   Download,
   Ellipsis,
@@ -759,8 +759,8 @@ function EditorForm({ record, clients, accounts, series, tax, send, seed }: Edit
     const paid = record.paymentFlag === "paid";
     menuItems.push({
       key: "payment",
-      label: t(paid ? "invoice.paid.undo" : "invoice.paid.record"),
-      icon: paid ? <CircleX aria-hidden /> : <CircleCheck aria-hidden />,
+      label: t(paid ? "invoice.paid.edit" : "invoice.paid.record"),
+      icon: paid ? <CalendarCheck aria-hidden /> : <CircleCheck aria-hidden />,
       disabled: !online,
       reason: online ? undefined : t("offline.reason"),
       onSelect: () => setPaymentOpen(true),
