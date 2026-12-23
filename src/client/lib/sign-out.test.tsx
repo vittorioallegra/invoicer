@@ -3,13 +3,22 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_KEY, resetFreshLaunchForTest } from "./presence";
 import { IDLE_TIMEOUT_MS, KEEPALIVE_MS, useIdleSignOut, useSignOut } from "./sign-out";
+import { UNAUTHORIZED_EVENT } from "./unauthorized";
 
-const mocks = vi.hoisted(() => ({ signOut: vi.fn(), getSession: vi.fn(), navigate: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  getSession: vi.fn(),
+  navigate: vi.fn(),
+  location: { href: "/" },
+}));
 
 vi.mock("./auth-client", () => ({
   authClient: { signOut: mocks.signOut, getSession: mocks.getSession },
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => mocks.navigate }));
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => mocks.navigate,
+  useRouter: () => ({ state: { location: mocks.location } }),
+}));
 
 function Idle() {
   useIdleSignOut();
@@ -36,6 +45,7 @@ beforeEach(() => {
   mocks.signOut.mockReset().mockResolvedValue({ data: { success: true }, error: null });
   mocks.getSession.mockReset().mockResolvedValue({ data: null, error: null });
   mocks.navigate.mockReset().mockResolvedValue(undefined);
+  mocks.location.href = "/";
 });
 afterEach(() => {
   cleanup();
@@ -171,6 +181,18 @@ describe("useIdleSignOut", () => {
       await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS - 1000);
     });
     expect(mocks.getSession).not.toHaveBeenCalled();
+  });
+
+  it("signs out when a call is refused for lack of a session, keeping the page asked for", async () => {
+    mocks.location.href = "/invoices/abc";
+    mount(<Idle />);
+    act(() => void window.dispatchEvent(new Event(UNAUTHORIZED_EVENT)));
+    await flush();
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      to: "/login",
+      search: { reason: "idle", redirect: "/invoices/abc" },
+      replace: true,
+    });
   });
 
   it("stops watching once unmounted", async () => {

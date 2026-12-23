@@ -1,4 +1,4 @@
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,7 +19,8 @@ type Stage = "credentials" | "totp" | "recovery";
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { reason } = route.useSearch();
+  const { reason, redirect } = route.useSearch();
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>("credentials");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,8 +35,10 @@ export function LoginPage() {
   // Go to the app only once the session state has caught up with the sign-in: navigating at once
   // made the session gate see "no session" and bounce back here, so the passkey seemed to fail.
   useEffect(() => {
-    if (signedIn && session.data) void navigate({ to: "/", replace: true });
-  }, [signedIn, session.data, navigate]);
+    if (!signedIn || !session.data) return;
+    if (redirect) router.history.replace(redirect);
+    else void navigate({ to: "/", replace: true });
+  }, [signedIn, session.data, redirect, navigate, router]);
 
   const done = async () => {
     recordActivity(true);

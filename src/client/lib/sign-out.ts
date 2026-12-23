@@ -1,8 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
 import { authClient } from "./auth-client";
 import { recordActivity, storedActivity, takeFreshLaunch } from "./presence";
+import { returnPath } from "./return-path";
+import { UNAUTHORIZED_EVENT } from "./unauthorized";
 
 /** A signed-in app with no user activity for this long is signed out (the server session agrees). */
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -13,21 +15,28 @@ export const KEEPALIVE_MS = 60 * 1000;
 /** Why the login screen is shown after a sign-out the owner did not ask for. */
 export type SignOutReason = "idle" | "closed";
 
-/** Signs out through Better Auth, drops the cached data and goes to the login screen. */
+/**
+ * Signs out through Better Auth, drops the cached data and goes to the login screen. After a
+ * sign-out the owner did not ask for, signing in again returns to the same page.
+ */
 export function useSignOut(): (reason?: SignOutReason) => Promise<void> {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const router = useRouter();
   return useCallback(
     async (reason) => {
+      // Read before signing out: the session gate navigates as soon as the session is gone.
+      const redirect = reason ? returnPath(router.state.location.href) : undefined;
       try {
         await authClient.signOut();
       } catch {
         // Offline: leave anyway; the session cookie expires on its own and the gate re-checks it.
       }
       queryClient.clear();
-      await navigate({ to: "/login", search: reason ? { reason } : {}, replace: true });
+      const search = { ...(reason ? { reason } : {}), ...(redirect ? { redirect } : {}) };
+      await navigate({ to: "/login", search, replace: true });
     },
-    [queryClient, navigate],
+    [queryClient, navigate, router],
   );
 }
 
@@ -39,7 +48,8 @@ const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "touchstart", 
  * against the clock, so an app resumed after a long sleep (timers frozen) signs out on the first
  * event, on `visibilitychange` or on focus, before that event counts as activity. Starting the
  * app cold (every tab and the installed app were closed) or after more than the timeout of
- * inactivity signs out at once. While active it renews the server session once a minute.
+ * inactivity signs out at once. While active it renews the server session once a minute. A call
+ * refused for lack of a session (it expired on the server) signs out too.
  */
 export function useIdleSignOut(): void {
   const signOut = useSignOut();
@@ -60,6 +70,7 @@ export function useIdleSignOut(): void {
       fired = true;
       void signOutRef.current(reason);
     };
+    const unauthorized = () => fire();
     const keepAlive = () => {
       if (Date.now() - lastKeepAlive < KEEPALIVE_MS) return;
       lastKeepAlive = Date.now();
@@ -85,14 +96,16 @@ export function useIdleSignOut(): void {
       if (document.visibilityState === "visible") activity();
     };
 
+    window.addEventListener(UNAUTHORIZED_EVENT, unauthorized);
+    const stopListening = () => window.removeEventListener(UNAUTHORIZED_EVENT, unauthorized);
     // Cold start (the app was closed) or the idle time ran out while it was closed.
     if (takeFreshLaunch()) {
       fire("closed");
-      return;
+      return stopListening;
     }
     if (expired()) {
       fire();
-      return;
+      return stopListening;
     }
     recordActivity();
     arm();
@@ -102,6 +115,7 @@ export function useIdleSignOut(): void {
     window.addEventListener("focus", activity);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      stopListening();
       clearTimeout(timer);
       for (const name of ACTIVITY_EVENTS) {
         window.removeEventListener(name, activity, { capture: true });

@@ -211,6 +211,22 @@ test("at 375 px every main screen has no overflow, named controls and tappable t
   expect(problems).toEqual([]);
 });
 
+test("a page asked for without a session opens after signing in", async () => {
+  await context.clearCookies();
+  await page.goto(`/invoices/${firstInvoiceId}`);
+  await expect(page).toHaveURL(/\/login\?redirect=/);
+  await page.getByRole("button", { name: "Sign in with passkey" }).click();
+  await expect(page).toHaveURL(new RegExp(`/invoices/${firstInvoiceId}$`));
+
+  // The session ends on the server while the app is open: the next refused call goes to the login.
+  await page.getByRole("link", { name: "Home" }).first().click();
+  await context.clearCookies();
+  await page.getByRole("link", { name: "Received" }).first().click();
+  await expect(page).toHaveURL(/\/login\?reason=idle&redirect=%2Freceived/);
+  await page.getByRole("button", { name: "Sign in with passkey" }).click();
+  await expect(page).toHaveURL(/\/received/);
+});
+
 test("the session ends when the last tab is closed, and survives a second tab and a reload", async () => {
   // Another tab while the first is open: still signed in.
   const second = await context.newPage();

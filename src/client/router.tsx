@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "./components/app-shell";
 import { SessionGate } from "./components/session-gate";
+import { returnPath } from "./lib/return-path";
 import { AdeGuidePage } from "./routes/ade-guide";
 import { ClientsPage } from "./routes/clients";
 import { EmailSettingsPage } from "./routes/email-settings";
@@ -130,9 +131,18 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: "/login",
     // `reason`: why the owner was signed out without asking: inactivity, or the app was closed
-    // (see `lib/sign-out.ts`).
-    validateSearch: (search: Record<string, unknown>): { reason?: "idle" | "closed" } =>
-      search.reason === "idle" || search.reason === "closed" ? { reason: search.reason } : {},
+    // (see `lib/sign-out.ts`). `redirect`: the page to open after signing in.
+    validateSearch: (
+      search: Record<string, unknown>,
+    ): { reason?: "idle" | "closed"; redirect?: string } => {
+      const redirect = returnPath(search.redirect);
+      return {
+        ...(search.reason === "idle" || search.reason === "closed"
+          ? { reason: search.reason }
+          : {}),
+        ...(redirect ? { redirect } : {}),
+      };
+    },
     component: LoginPage,
   }),
   createRoute({ getParentRoute: () => rootRoute, path: "/setup", component: SetupPage }),

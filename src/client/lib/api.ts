@@ -1,4 +1,11 @@
 import { readApiError } from "../../shared/errors";
+import { UNAUTHORIZED_EVENT } from "./unauthorized";
+
+async function failure(response: Response) {
+  const error = await readApiError(response);
+  if (error.code === "unauthorized") window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  return error;
+}
 
 /** Same-origin JSON call to the Worker API. Failures throw a typed `ApiError`. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -7,7 +14,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     credentials: "same-origin",
     headers: { Accept: "application/json", ...init.headers },
   });
-  if (!response.ok) throw await readApiError(response);
+  if (!response.ok) throw await failure(response);
   if (response.status === 204) return null as T;
   return (await response.json()) as T;
 }
@@ -20,7 +27,7 @@ export async function apiFile(
   path: string,
 ): Promise<{ bytes: Uint8Array; fileName: string | null }> {
   const response = await fetch(path, { credentials: "same-origin" });
-  if (!response.ok) throw await readApiError(response);
+  if (!response.ok) throw await failure(response);
   const disposition = response.headers.get("Content-Disposition") ?? "";
   return {
     bytes: new Uint8Array(await response.arrayBuffer()),
