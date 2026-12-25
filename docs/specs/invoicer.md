@@ -532,8 +532,8 @@ settle the open ones):
 
 ### 7. Lists and dashboard
 
-- Home: "To send" (all unsent invoices, sorted by invoice date), "Issued" (with state and payment flag), "Received", and a top strip with
-  counts: to send, rejected, overdue unpaid; yearly and monthly invoiced totals.
+- Home: no invoice lists; a top strip of cards (to send, rejected, overdue unpaid, to collect), each
+  opening the Invoices page filtered to those invoices, then yearly and monthly invoiced totals.
 - Navigation: the second item is "Invoices" (it: "Fatture"), at `/invoices` (`/issued` redirects
   there). It lists ALL the owner's invoices, unsent ("To send") and sent in any state, credit notes
   included, newest first by invoice date (issue date, else the date set on an unsent invoice; an

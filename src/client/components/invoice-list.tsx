@@ -1,14 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatMoney, type UiLocale } from "../../shared/format";
-import type { InvoiceListScope, InvoiceSummary } from "../../shared/invoice";
-import { invoicesQuery } from "../lib/invoices-api";
+import type { InvoiceSummary } from "../../shared/invoice";
 import { numberDateLine } from "../lib/number-date";
-import { Banner } from "./ui/banner";
-import { Button } from "./ui/button";
-import { ListSkeleton } from "./ui/skeleton";
 import { CreditNoteBadge, ImportedBadge, StatusBadge } from "./ui/status-badge";
 
 function useLocale(): UiLocale {
@@ -84,34 +79,6 @@ function Row({ invoice, extra }: { invoice: InvoiceSummary; extra?: ReactNode })
       {extra ? <div className="px-4 pb-3">{extra}</div> : null}
     </li>
   );
-}
-
-export interface InvoiceListProps {
-  scope: InvoiceListScope;
-}
-
-/** Minimal invoice list with its skeleton, empty and error states. */
-export function InvoiceList({ scope }: InvoiceListProps) {
-  const { t } = useTranslation();
-  const query = useQuery(invoicesQuery(scope));
-  if (query.isPending) {
-    return <ListSkeleton rows={3} />;
-  }
-  if (query.isError) {
-    return (
-      <Banner
-        tone="danger"
-        action={
-          <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
-            {t("common.retry")}
-          </Button>
-        }
-      >
-        {t("common.error")}
-      </Banner>
-    );
-  }
-  return <InvoiceRows invoices={query.data.invoices} />;
 }
 
 /** The bordered rows of an already loaded list. */

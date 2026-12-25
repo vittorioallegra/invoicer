@@ -112,13 +112,13 @@ describe("invoice lists", () => {
     expect(await screen.findByText("No invoices yet")).toBeTruthy();
   });
 
-  it("hides the To send section on Home when nothing is waiting to be sent", async () => {
-    serve({ to_issue: [], issued: [summary({ id: "z", state: "delivered" })] });
+  it("shows no invoice list on Home: the cards lead to the Invoices page", async () => {
+    serve({ to_issue: [summary({ id: "a", clientName: "Waiting Srl" })] });
     await renderAt("/");
     await waitFor(() => expect(mocks.api.mock.calls.length).toBeGreaterThan(1));
     expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "To send" })).toBeNull();
-    expect(screen.queryByText("Nothing to send.")).toBeNull();
+    expect(screen.queryByText("Waiting Srl")).toBeNull();
+    expect(screen.queryByText("No invoices yet")).toBeNull();
   });
 
   it("lays the four filters out on one row on a wide screen when there are several series", async () => {
@@ -139,40 +139,31 @@ describe("invoice lists", () => {
     expect(links[0]?.getAttribute("href")).toBe("/invoices/new");
   });
 
-  it("lists every unsent invoice under To send on Home with one status, planned or not", async () => {
+  it("lists unsent invoices with one status, planned or not", async () => {
     serve({
-      to_issue: [
+      all: [
         summary({ id: "a", state: "planned", invoiceDate: "2026-12-01" }),
         summary({ id: "b", clientName: "Beta Srl" }),
       ],
     });
-    await renderAt("/");
-    const section = await screen.findByRole("region", { name: "To send" });
-    expect(await within(section).findByText(/Acme S\.r\.l\./)).toBeTruthy();
-    // One badge per row; the section title is the other match.
-    expect(
-      within(section)
-        .getAllByText("To send")
-        .filter((node) => node.tagName !== "H2"),
-    ).toHaveLength(2);
-    expect(within(section).queryByText(/Draft|Planned/)).toBeNull();
-    expect(within(section).getByText(/Beta Srl/)).toBeTruthy();
-    expect(screen.queryByText("No invoices yet")).toBeNull();
+    await renderAt("/invoices");
+    const list = (await screen.findByText("Beta Srl")).closest("ul") as HTMLElement;
+    expect(within(list).getAllByText("To send")).toHaveLength(2);
+    expect(within(list).queryByText(/Draft|Planned/)).toBeNull();
   });
 
   it("shows To send in yellow, like an overdue invoice, once the invoice date has passed", async () => {
     serve({
-      to_issue: [
+      all: [
         summary({ id: "past", clientName: "Past Srl", invoiceDate: "2020-01-01" }),
         summary({ id: "future", clientName: "Future Srl", invoiceDate: "2099-01-01" }),
         summary({ id: "none", clientName: "Undated Srl", invoiceDate: null }),
       ],
     });
-    await renderAt("/");
-    const section = await screen.findByRole("region", { name: "To send" });
-    await within(section).findByText("Past Srl");
+    await renderAt("/invoices");
+    await screen.findByText("Past Srl");
     const badgeOf = (client: string) =>
-      (within(section).getByText(client).closest("li") as HTMLElement).querySelector(
+      (screen.getByText(client).closest("li") as HTMLElement).querySelector(
         "span.rounded-full",
       ) as HTMLElement;
     expect(badgeOf("Past Srl").className).toContain("bg-warning-soft");
@@ -182,7 +173,7 @@ describe("invoice lists", () => {
 
   it("shows the number asked for on an unsent invoice, as it will be printed", async () => {
     serve({
-      to_issue: [
+      all: [
         summary({
           id: "a",
           clientName: "Asked Srl",
@@ -192,11 +183,10 @@ describe("invoice lists", () => {
         summary({ id: "b", clientName: "Unnumbered Srl", invoiceDate: "2099-01-01" }),
       ],
     });
-    await renderAt("/");
-    const section = await screen.findByRole("region", { name: "To send" });
+    await renderAt("/invoices");
+    await screen.findByText("Asked Srl");
     const rowOf = (client: string) =>
-      (within(section).getByText(client).closest("li") as HTMLElement).textContent ?? "";
-    await within(section).findByText("Asked Srl");
+      (screen.getByText(client).closest("li") as HTMLElement).textContent ?? "";
     expect(rowOf("Asked Srl")).toContain("No. 12/CH");
     expect(rowOf("Unnumbered Srl")).not.toContain("No.");
   });

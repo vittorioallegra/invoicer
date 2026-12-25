@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChecklistItemId, OnboardingStatus } from "../../shared/onboarding";
 import { DashboardStrip } from "../components/dashboard-strip";
-import { InvoiceList } from "../components/invoice-list";
 import { Page } from "../components/page";
 import { Banner } from "../components/ui/banner";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -159,14 +158,6 @@ export function HomePage() {
             )
           }
         />
-      ) : toIssue.isError || (toIssue.data?.invoices.length ?? 0) > 0 ? (
-        // Nothing to send: no section at all (and none while the list is still loading).
-        <section aria-labelledby="to-issue-title" className="flex flex-col gap-2">
-          <h2 id="to-issue-title" className="text-base font-semibold">
-            {t("invoice.list.toSendTitle")}
-          </h2>
-          <InvoiceList scope="to_issue" />
-        </section>
       ) : null}
     </Page>
   );
