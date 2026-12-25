@@ -65,6 +65,7 @@ Keep this list in sync with `package.json`. Requires Node 26+ and pnpm (see `pac
   secrets only: never in D1, tracked files or API responses. Owner-specific values (domain,
   sender, resource IDs) come from env or untracked config; `wrangler.jsonc` holds placeholders
   that CI fills (`scripts/render-wrangler-config.mjs`).
+- The service worker caches and serves the app shell as `/`, never `/index.html`: Cloudflare redirects the latter, and a browser refuses to open a page from a redirected response (`vite.config.ts`).
 - Biome ignores Markdown; do not run it over `docs/`. Dependency versions are pinned exactly.
 - Changing the PEC IMAP/SMTP hosts (`PUT /api/settings/pec-servers`) needs the same passkey/TOTP proof as a send (`POST .../pec-servers/challenge` first: a `send_challenges` row with a null `invoice_id`, bound to the proposed servers), and hosts must be public DNS names (no IPs, `localhost`, `.local`, `.internal`): the Worker sends the mailbox password to them.
 - The PEC password gives full mailbox access (one password for IMAP, SMTP, webmail); the IMAP client

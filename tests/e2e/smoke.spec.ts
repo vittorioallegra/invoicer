@@ -22,3 +22,18 @@ test("the setup screen asks for the setup token on a fresh install", async ({ pa
   await expect(page.getByLabel("Setup token")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create owner account" })).toBeVisible();
 });
+
+test("a page opens through the service worker when its cached shell is gone", async ({ page }) => {
+  await page.goto("/login");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  // The browser may drop the cache, and an update deletes the old one while the old worker still
+  // answers: the worker then asks the network, and must not get a redirect (Safari and Chrome
+  // refuse to open a page with one).
+  await page.evaluate(async () => {
+    for (const key of await caches.keys()) await caches.delete(key);
+  });
+  const response = await page.goto("/received");
+  expect(response?.fromServiceWorker()).toBe(true);
+  expect(response?.status()).toBe(200);
+});

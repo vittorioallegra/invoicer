@@ -63,8 +63,18 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Shell only: the API is never served from the service worker cache.
-        navigateFallback: "/index.html",
+        // Shell only: the API is never served from the service worker cache. The shell is cached
+        // and fetched as "/": Cloudflare answers "/index.html" with a redirect to it, and a browser
+        // refuses to open a page from a redirected response (which the worker would return whenever
+        // its cached copy is gone, such as right after an update).
+        navigateFallback: "/",
+        manifestTransforms: [
+          (entries) => ({
+            manifest: entries.map((entry) =>
+              entry.url === "index.html" ? { ...entry, url: "/" } : entry,
+            ),
+          }),
+        ],
         navigateFallbackDenylist: [/^\/api\//],
         // Push and notification-click handlers live in public/push-sw.js.
         importScripts: ["/push-sw.js"],
