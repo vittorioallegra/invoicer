@@ -46,24 +46,6 @@ function Count({
   );
 }
 
-function Figure({
-  label,
-  note,
-  children,
-}: {
-  label: string;
-  note?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <span className="block text-sm text-muted-foreground">{label}</span>
-      <span className="block text-xl font-semibold tabular-nums">{children}</span>
-      {note ? <span className="block text-sm text-muted-foreground">{note}</span> : null}
-    </div>
-  );
-}
-
 /** Home overview: what needs attention, the trend against last year, and the year by client. */
 export function DashboardStrip() {
   const { t, i18n } = useTranslation();
@@ -128,12 +110,13 @@ export function DashboardStrip() {
           locale={locale}
           tone="warning"
         />
-        <Figure
+        <Count
+          status="unpaid"
           label={t("invoice.dashboard.toCollect")}
-          note={t("invoice.dashboard.invoiceCount", { count: stats.toCollectCount })}
-        >
-          {formatMoney(stats.toCollectCents, locale)}
-        </Figure>
+          count={stats.toCollectCount}
+          cents={stats.toCollectCents}
+          locale={locale}
+        />
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <MonthlyChart

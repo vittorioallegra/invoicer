@@ -91,7 +91,11 @@ describe("Home top strip", () => {
     const strip = await screen.findByRole("region", { name: "Overview" });
     const overdue = within(strip).getByRole("link", { name: /Overdue/ });
     expect(overdue.getAttribute("href")).toContain("status=overdue");
-    // Each count card reads like To collect: the amount, then how many invoices it covers.
+    const toCollect = within(strip).getByRole("link", { name: /To collect/ });
+    expect(toCollect.getAttribute("href")).toContain("status=unpaid");
+    expect(toCollect.getAttribute("href")).toContain("year=all");
+    expect(toCollect.textContent).toContain("2 invoices");
+    // Each count card reads the same: the amount, then how many invoices it covers.
     expect(overdue.textContent).toMatch(/€\s?366\.00/);
     expect(overdue.textContent).toContain("3 invoices");
     const rejected = within(strip).getByRole("link", { name: /Rejected/ });
