@@ -257,6 +257,22 @@ describe("received list filters and recap", () => {
       if (path === "/api/received") return { received };
       throw new Error(`unexpected ${path}`);
     });
+  it("shows the VAT in grey under the total, only where there is any", async () => {
+    serve([
+      parsed("vat", { totalCents: 12200, vatCents: 2200 }),
+      parsed("none", { totalCents: 5000, vatCents: 0 }),
+      parsed("credit", { documentType: "TD04", totalCents: 1220, vatCents: 220 }),
+    ]);
+    await renderAt("/received");
+    const row = async (number: string) =>
+      (
+        await screen.findByRole("link", { name: new RegExp(`No\\. ${number}`) })
+      ).textContent?.replace(/\s/g, " ") ?? "";
+    expect(await row("vat")).toContain("VAT € 22.00");
+    expect(await row("none")).not.toContain("VAT");
+    expect(await row("credit")).toContain("VAT -€ 2.20");
+  });
+
   const list = [
     parsed("a1", { totalCents: 12200, vatCents: 2200 }),
     parsed("a2", { issueDate: `${thisYear - 1}-11-02`, totalCents: 5000, paymentFlag: "paid" }),

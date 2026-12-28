@@ -54,6 +54,7 @@ function Row({ item, locale }: { item: ReceivedInvoiceRecord; locale: UiLocale }
   const { t } = useTranslation();
   const credit = item.documentType === "TD04";
   const parsed = item.parseStatus === "parsed";
+  const money = (cents: number) => formatMoney(credit ? -cents : cents, locale, item.currency);
   const title = parsed
     ? (item.supplierName ?? "–")
     : (item.original?.fileName ?? t("received.list.unreadTitle"));
@@ -93,10 +94,15 @@ function Row({ item, locale }: { item: ReceivedInvoiceRecord; locale: UiLocale }
             </span>
           ) : null}
         </span>
-        <span className="font-medium tabular-nums">
-          {item.totalCents === null
-            ? "–"
-            : formatMoney(credit ? -item.totalCents : item.totalCents, locale, item.currency)}
+        <span className="flex flex-col items-end tabular-nums">
+          <span className="font-medium">
+            {item.totalCents === null ? "–" : money(item.totalCents)}
+          </span>
+          {item.totalCents !== null && item.vatCents ? (
+            <span className="text-sm text-muted-foreground">
+              {t("invoice.list.vat", { amount: money(item.vatCents) })}
+            </span>
+          ) : null}
         </span>
       </Link>
     </li>
