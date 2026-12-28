@@ -7,7 +7,7 @@
     "home": "Home",
     "invoices": "Invoices",
     "received": "Received",
-    "clients": "Clients",
+    "clients": "Contacts",
     "settings": "Settings",
     "newInvoice": "New invoice"
   },
@@ -52,9 +52,15 @@
       "noMatch": "No received invoices match these filters."
     },
     "clients": {
-      "title": "Clients",
+      "title": "Contacts",
       "emptyTitle": "No clients yet",
-      "emptyBody": "Add a client to invoice them."
+      "emptyBody": "Add a client to invoice them.",
+      "tabs": {
+        "clients": "Clients",
+        "suppliers": "Suppliers"
+      },
+      "suppliersEmptyTitle": "No suppliers yet",
+      "suppliersEmptyBody": "They appear here when you receive their invoices."
     },
     "settings": {
       "title": "Settings"
@@ -1341,5 +1347,10 @@
       "loginTitle": "The PEC mailbox login is failing",
       "loginBody": "Receipts and received invoices are not being read, and invoices cannot be sent. The password may have changed or expired: update PEC_PASSWORD, then run the connection test."
     }
+  },
+  "suppliers": {
+    "invoices_one": "{{count}} invoice",
+    "invoices_other": "{{count}} invoices",
+    "last": "last on {{date}}"
   }
 }

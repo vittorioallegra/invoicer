@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_CLIENT_DEFAULTS } from "../../shared/client";
+import type { ReceivedInvoiceRecord } from "../../shared/received";
 import { createI18n } from "../i18n";
 import { createAppRouter } from "../router";
 
@@ -41,9 +42,9 @@ const saved = {
   defaults: EMPTY_CLIENT_DEFAULTS,
 };
 
-async function renderClients() {
+async function renderClients(path = "/contacts") {
   const i18n = await createI18n("en");
-  const router = createAppRouter(createMemoryHistory({ initialEntries: ["/clients"] }));
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider
@@ -53,16 +54,73 @@ async function renderClients() {
       </QueryClientProvider>
     </I18nextProvider>,
   );
+  return router;
 }
+
+const received = (over: Partial<ReceivedInvoiceRecord>): ReceivedInvoiceRecord => ({
+  id: "r1",
+  parseStatus: "parsed",
+  supplierName: "Fornitore S.p.A.",
+  supplierVat: "IT01234567890",
+  number: "1",
+  issueDate: "2025-03-12",
+  documentType: "TD01",
+  currency: "EUR",
+  totalCents: 12200,
+  vatCents: 2200,
+  paymentFlag: "unpaid",
+  paidDate: null,
+  source: "pec",
+  receivedAt: 0,
+  original: null,
+  ...over,
+});
 
 const pickKind = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-beforeEach(() => mocks.api.mockReset());
+// Braces: a returned mock would be run by Vitest as the teardown.
+beforeEach(() => {
+  mocks.api.mockReset();
+});
 afterEach(cleanup);
 
-describe("Clients screen", () => {
+describe("Contacts screen", () => {
+  it("lists the suppliers of the received invoices and opens their invoices", async () => {
+    mocks.api.mockImplementation(async (path: string) => {
+      if (path === "/api/clients") return { clients: [saved] };
+      if (path.startsWith("/api/received")) {
+        return {
+          received: [
+            received({ id: "a" }),
+            received({ id: "b", issueDate: "2026-02-01", totalCents: 5000 }),
+            received({ id: "c", documentType: "TD04", totalCents: 1000 }),
+          ],
+        };
+      }
+      throw new Error(`unexpected ${path}`);
+    });
+    const router = await renderClients();
+    fireEvent.click(await screen.findByRole("link", { name: "Suppliers" }));
+    const name = await screen.findByText("Fornitore S.p.A.");
+    const row = name.closest("a") as HTMLAnchorElement;
+    expect(row.textContent).toContain("IT01234567890");
+    expect(row.textContent).toContain("3 invoices");
+    // 122.00 + 50.00 less the credit note of 10.00.
+    expect(row.textContent?.replace(/\s/g, " ")).toContain("€ 162.00");
+    expect(screen.queryByRole("button", { name: "Add client" })).toBeNull();
+    fireEvent.click(row);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/received"));
+    expect(router.state.location.search).toEqual({ year: "all", supplier: "IT01234567890" });
+  });
+
+  it("shows an empty state for suppliers", async () => {
+    mocks.api.mockResolvedValue({ received: [] });
+    await renderClients("/contacts?tab=suppliers");
+    expect(await screen.findByText("No suppliers yet")).toBeTruthy();
+  });
+
   it("shows the empty state with a call to action", async () => {
     mocks.api.mockResolvedValue({ clients: [] });
     await renderClients();

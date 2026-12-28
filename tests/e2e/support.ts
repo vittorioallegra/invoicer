@@ -99,7 +99,7 @@ export async function configureEmail(request: APIRequestContext, origin: string)
 
 /** Adds the test client through the New client sheet on the Clients screen. */
 export async function createClient(page: Page): Promise<void> {
-  await page.goto("/clients");
+  await page.goto("/contacts");
   await page
     .getByRole("button", { name: /add|new/i })
     .first()

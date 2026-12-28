@@ -11,6 +11,7 @@ import { ImportResult } from "../components/import-result";
 import { Page } from "../components/page";
 import { Banner } from "../components/ui/banner";
 import { Button } from "../components/ui/button";
+import { TabLinks, tabLinkClass } from "../components/ui/tab-links";
 import {
   type ImportOutcome,
   type ImportProgress,
@@ -20,7 +21,6 @@ import {
 import { SETTINGS_BACK } from "../lib/back-links";
 import { useOnline } from "../lib/online";
 import { numberingSeriesQuery, profileQuery } from "../lib/settings-api";
-import { cn } from "../lib/utils";
 
 export const IMPORT_KINDS = ["invoices", "clients"] as const;
 export type ImportPageKind = (typeof IMPORT_KINDS)[number];
@@ -192,24 +192,19 @@ export function ImportPage() {
   return (
     <Page title={t("import.title")} back={SETTINGS_BACK}>
       {/* Tabs: the page is the same, only what is imported changes (links, so the URL follows). */}
-      <nav aria-label={t("import.title")} className="flex border-b border-border">
+      <TabLinks label={t("import.title")}>
         {IMPORT_KINDS.map((value) => (
           <Link
             key={value}
             to="/import"
             search={{ kind: value }}
             aria-current={value === kind ? "page" : undefined}
-            className={cn(
-              "-mb-px flex min-h-11 flex-1 items-center justify-center border-b-2 px-6 text-sm font-medium transition-colors sm:flex-none",
-              value === kind
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
+            className={tabLinkClass(value === kind)}
           >
             {t(`import.kinds.${value}`)}
           </Link>
         ))}
-      </nav>
+      </TabLinks>
       {kind === "clients" ? <ClientsImport /> : <InvoiceImport />}
     </Page>
   );

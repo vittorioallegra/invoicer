@@ -7,7 +7,7 @@
     "home": "Home",
     "invoices": "Fatture",
     "received": "Ricevute",
-    "clients": "Clienti",
+    "clients": "Anagrafica",
     "settings": "Impostazioni",
     "newInvoice": "Nuova fattura"
   },
@@ -52,9 +52,15 @@
       "noMatch": "Nessuna fattura ricevuta corrisponde ai filtri."
     },
     "clients": {
-      "title": "Clienti",
+      "title": "Anagrafica",
       "emptyTitle": "Ancora nessun cliente",
-      "emptyBody": "Aggiungi un cliente per fatturargli."
+      "emptyBody": "Aggiungi un cliente per fatturargli.",
+      "tabs": {
+        "clients": "Clienti",
+        "suppliers": "Fornitori"
+      },
+      "suppliersEmptyTitle": "Ancora nessun fornitore",
+      "suppliersEmptyBody": "Compaiono qui quando ricevi le loro fatture."
     },
     "settings": {
       "title": "Impostazioni"
@@ -1341,5 +1347,10 @@
       "loginTitle": "L'accesso alla casella PEC non funziona",
       "loginBody": "Ricevute e fatture ricevute non vengono lette e non è possibile inviare fatture. La password potrebbe essere cambiata o scaduta: aggiorna PEC_PASSWORD, poi esegui il test di connessione."
     }
+  },
+  "suppliers": {
+    "invoices_one": "{{count}} fattura",
+    "invoices_other": "{{count}} fatture",
+    "last": "ultima il {{date}}"
   }
 }

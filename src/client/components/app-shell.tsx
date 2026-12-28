@@ -14,7 +14,7 @@ const NAV = [
   { to: "/", key: "home", icon: House },
   { to: "/invoices", key: "invoices", icon: FileText },
   { to: "/received", key: "received", icon: Inbox },
-  { to: "/clients", key: "clients", icon: Users },
+  { to: "/contacts", key: "clients", icon: Users },
   { to: "/settings", key: "settings", icon: Settings },
 ] as const;
 

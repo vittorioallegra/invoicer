@@ -1,6 +1,6 @@
 /** Where the "back" link on top of a page leads: a route and the i18n key of its label. */
 export interface BackLink {
-  to: "/" | "/invoices" | "/received" | "/clients" | "/settings";
+  to: "/" | "/invoices" | "/received" | "/contacts" | "/settings";
   labelKey: string;
 }
 

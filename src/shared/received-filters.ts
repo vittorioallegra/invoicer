@@ -74,6 +74,47 @@ export function receivedSuppliers(records: readonly ReceivedInvoiceRecord[]): Re
     .sort((a, b) => compareClientNames(a.name, b.name));
 }
 
+export interface SupplierEntry extends ReceivedSupplier {
+  /** As printed on the newest invoice; null when the file names no tax id. */
+  vat: string | null;
+  /** Read invoices of this supplier, credit notes included. */
+  count: number;
+  lastIssueDate: string | null;
+  /** One entry per currency, EUR first, credit notes subtracted. */
+  totals: { currency: string; cents: number }[];
+}
+
+/** The suppliers of the Contacts page, derived from the read received invoices, by name. */
+export function supplierDirectory(records: readonly ReceivedInvoiceRecord[]): SupplierEntry[] {
+  const groups = new Map<string, ReceivedInvoiceRecord[]>();
+  for (const record of records) {
+    const key = supplierKey(record);
+    if (!key) continue;
+    const group = groups.get(key);
+    if (group) group.push(record);
+    else groups.set(key, [record]);
+  }
+  return [...groups]
+    .map(([key, group]) => {
+      const newest = group.reduce((a, b) => ((b.issueDate ?? "") > (a.issueDate ?? "") ? b : a));
+      const summed = group.some((record) => record.totalCents !== null);
+      return {
+        key,
+        name: newest.supplierName?.trim() || key,
+        vat: newest.supplierVat?.trim() || null,
+        count: group.length,
+        lastIssueDate: newest.issueDate,
+        totals: summed
+          ? receivedRecap(group).byCurrency.map((row) => ({
+              currency: row.currency,
+              cents: row.receivedCents,
+            }))
+          : [],
+      };
+    })
+    .sort((a, b) => compareClientNames(a.name, b.name));
+}
+
 export interface ReceivedCurrencyRecap {
   currency: string;
   /** All read invoices of the set, credit notes subtracted. */

@@ -10,7 +10,7 @@ import { AppShell } from "./components/app-shell";
 import { SessionGate } from "./components/session-gate";
 import { returnPath } from "./lib/return-path";
 import { AdeGuidePage } from "./routes/ade-guide";
-import { ClientsPage } from "./routes/clients";
+import { ContactsPage, validateContactsSearch } from "./routes/contacts";
 import { EmailSettingsPage } from "./routes/email-settings";
 import { HomePage } from "./routes/home";
 import { ImportPage, validateImportSearch } from "./routes/import";
@@ -56,14 +56,6 @@ const routeTree = rootRoute.addChildren([
     validateSearch: validateInvoicesSearch,
     component: InvoicesPage,
   }),
-  // Former path of the Invoices page (then "Issued").
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/issued",
-    beforeLoad: () => {
-      throw redirect({ to: "/invoices", replace: true });
-    },
-  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/received",
@@ -75,7 +67,12 @@ const routeTree = rootRoute.addChildren([
     path: "/received/$receivedId",
     component: ReceivedDetailPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/clients", component: ClientsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/contacts",
+    validateSearch: validateContactsSearch,
+    component: ContactsPage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/import",

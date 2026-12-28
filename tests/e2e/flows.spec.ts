@@ -169,7 +169,7 @@ test("at 375 px every main screen has no overflow, named controls and tappable t
     `/invoices/${draft}`,
     `/invoices/${firstInvoiceId}`,
     "/received",
-    "/clients",
+    "/contacts",
     "/import",
     "/notifications",
     "/settings",
@@ -199,7 +199,7 @@ test("at 375 px every main screen has no overflow, named controls and tappable t
   await check("finalize dialog");
   await view.keyboard.press("Escape");
 
-  await view.goto("/clients");
+  await view.goto("/contacts");
   await view
     .getByRole("button", { name: /add|new/i })
     .first()

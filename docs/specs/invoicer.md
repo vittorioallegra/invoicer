@@ -534,8 +534,9 @@ settle the open ones):
 
 - Home: no invoice lists; a top strip of cards (to send, rejected, overdue unpaid, to collect), each
   opening the Invoices page filtered to those invoices, then yearly and monthly invoiced totals.
-- Navigation: the second item is "Invoices" (it: "Fatture"), at `/invoices` (`/issued` redirects
-  there). It lists ALL the owner's invoices, unsent ("To send") and sent in any state, credit notes
+- Contacts (it: "Anagrafica"), at `/contacts`, has two tabs: Clients (added and edited by the owner) and
+  Suppliers, read-only, derived from the received invoices (tax id, count, total, last date).
+- Navigation: the second item is "Invoices" (it: "Fatture"), at `/invoices`. It lists ALL the owner's invoices, unsent ("To send") and sent in any state, credit notes
   included, newest first by invoice date (issue date, else the date set on an unsent invoice; an
   unsent invoice without a date counts as today), then by number. Every invoice page goes back to it.
 - Invoices page filters, kept in the URL search params (`year`, `status`, `client`, `series`) so

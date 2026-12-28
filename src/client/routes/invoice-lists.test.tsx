@@ -237,13 +237,6 @@ describe("invoice lists", () => {
     expect(within(list).getAllByText("Unpaid")).toHaveLength(1);
   });
 
-  it("keeps the old /issued address working by redirecting to /invoices", async () => {
-    serve({});
-    const router = await renderAt("/issued");
-    expect(await screen.findByText("No invoices yet")).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/invoices");
-  });
-
   it("shows an empty state on Invoices", async () => {
     serve({});
     await renderAt("/invoices");
