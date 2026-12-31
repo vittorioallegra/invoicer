@@ -32,14 +32,27 @@ export const MAILBOX_NOTIFICATION_TYPES: readonly string[] = ["mailbox_login_fai
 
 /**
  * The page a notification opens (in-app link and push deep link): its invoice when it has one
- * (the courtesy email offer card lives there), the Received list for a received invoice, the PEC
- * settings for a mailbox problem, else the notification list.
+ * (the courtesy email offer card lives there), the received invoice itself (the Received list for a
+ * notification stored without its id), the PEC settings for a mailbox problem, else the
+ * notification list.
  */
-export function notificationPath(type: string, invoiceId: string | null): string {
+export function notificationPath(
+  type: string,
+  invoiceId: string | null,
+  params: Record<string, unknown> = {},
+): string {
   if (invoiceId) return `/invoices/${invoiceId}`;
-  if (type === "received_invoice") return "/received";
+  if (type === "received_invoice") {
+    const id = receivedIdOf(params);
+    return id ? `/received/${id}` : "/received";
+  }
   if (MAILBOX_NOTIFICATION_TYPES.includes(type)) return "/settings/pec";
   return "/notifications";
+}
+
+/** The received invoice a notification is about; older rows did not store it. */
+export function receivedIdOf(params: Record<string, unknown>): string | null {
+  return typeof params.receivedId === "string" && params.receivedId ? params.receivedId : null;
 }
 
 /** Fills `{{name}}` placeholders (the Worker has no i18n library); missing values become empty. */

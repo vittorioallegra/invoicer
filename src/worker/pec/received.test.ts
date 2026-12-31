@@ -41,13 +41,19 @@ describe("received invoices", () => {
     expect(file).toMatchObject({ kind: "received", filename: "IT09876543211_00007.xml" });
     expect(file?.contentType).toBe("application/xml");
     expect(text(file?.content)).toBe(body);
-    // The notification is written in the message's batch, without an invoice.
+    // The notification is written in the message's batch, without an invoice; it names the
+    // received invoice so that it opens its detail.
+    const [received] = await all<{ id: string }>("SELECT id FROM received_invoices");
     expect(await all("SELECT type, title, body, invoice_id AS inv FROM notifications")).toEqual([
       {
         type: "received_invoice",
         title: "notifications.received_invoice.title",
         // Nothing known about the supplier yet: the notification names the id of the file name.
-        body: JSON.stringify({ file: "IT09876543211_00007.xml", sender: "IT09876543211" }),
+        body: JSON.stringify({
+          file: "IT09876543211_00007.xml",
+          sender: "IT09876543211",
+          receivedId: received?.id,
+        }),
         inv: null,
       },
     ]);
@@ -64,7 +70,7 @@ describe("received invoices", () => {
     ).run();
     await pollMailbox(pollEnv);
     const [row] = await all<{ body: string }>("SELECT body FROM notifications");
-    expect(JSON.parse(row?.body ?? "{}")).toEqual({
+    expect(JSON.parse(row?.body ?? "{}")).toMatchObject({
       file: "IT09876543211_00007.xml",
       sender: "Fornitore Srl",
     });

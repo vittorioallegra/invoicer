@@ -285,7 +285,12 @@ export async function planEffects(
              VALUES (?, ?, 'pending', ?, ?)`,
           )
           .bind(ctx.receivedInvoiceId, ctx.id, ctx.receivedFileId, now),
-        notificationStatement(db, "received_invoice", { file: c.fileName, sender }, now),
+        notificationStatement(
+          db,
+          "received_invoice",
+          { file: c.fileName, sender, receivedId: ctx.receivedInvoiceId },
+          now,
+        ),
       ],
       processed: true,
     };

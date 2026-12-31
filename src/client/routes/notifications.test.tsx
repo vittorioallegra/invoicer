@@ -180,6 +180,13 @@ describe("notification list", () => {
     expect(screen.getByText(/The PEC mailbox could not be read/).closest("a")).toBeNull();
   });
 
+  it("links a received invoice notification to the invoice itself", async () => {
+    list = [item("received_invoice", { params: { file: "a.xml", receivedId: "rec-1" } })];
+    await renderAt("/notifications");
+    const body = await screen.findByText(/a\.xml/);
+    expect(body.closest("a")?.getAttribute("href")).toBe("/received/rec-1");
+  });
+
   it("marks one notification read when opened and all with the button", async () => {
     list = [item("courtesy_email_ask", { invoiceId: "inv-7" }), item("poll_failed")];
     await renderAt("/notifications");

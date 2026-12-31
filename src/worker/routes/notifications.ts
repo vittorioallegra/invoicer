@@ -50,7 +50,7 @@ notifications.get("/", async (c) => {
       type: row.type,
       params: params(row.body),
       invoiceId: row.invoiceId,
-      path: notificationPath(row.type, row.invoiceId),
+      path: notificationPath(row.type, row.invoiceId, params(row.body)),
       readAt: row.readAt,
       createdAt: row.createdAt,
     })),

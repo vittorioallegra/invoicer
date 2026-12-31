@@ -28,10 +28,19 @@ export async function loadSubscriptions(db: D1Database): Promise<(PushTarget & {
   return results;
 }
 
+function parsedBody(body: string | null): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(body ?? "{}");
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function pushPayload(language: PushLanguage, row: Row): PushPayload {
   return {
     ...pushText(language, row.type, row.body),
-    url: notificationPath(row.type, row.invoiceId),
+    url: notificationPath(row.type, row.invoiceId, parsedBody(row.body)),
     tag: row.id,
   };
 }

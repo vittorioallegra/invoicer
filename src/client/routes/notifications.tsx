@@ -4,7 +4,12 @@ import { Bell, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveLocale } from "../../shared/format";
-import { bodyKey, displayValues, MAILBOX_NOTIFICATION_TYPES } from "../../shared/notifications";
+import {
+  bodyKey,
+  displayValues,
+  MAILBOX_NOTIFICATION_TYPES,
+  receivedIdOf,
+} from "../../shared/notifications";
 import { Page } from "../components/page";
 import { SwipeRow } from "../components/swipe-row";
 import { Banner } from "../components/ui/banner";
@@ -78,7 +83,17 @@ function Item({
       </Link>
     );
   } else if (item.type === "received_invoice") {
-    main = (
+    const receivedId = receivedIdOf(item.params);
+    main = receivedId ? (
+      <Link
+        to="/received/$receivedId"
+        params={{ receivedId }}
+        onClick={onOpen}
+        className={cn(row, link)}
+      >
+        {content}
+      </Link>
+    ) : (
       <Link to="/received" onClick={onOpen} className={cn(row, link)}>
         {content}
       </Link>

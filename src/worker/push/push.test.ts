@@ -295,6 +295,14 @@ describe("AC 15 (push parts, mocked push service)", () => {
       }).url,
     ).toBe("/received");
     expect(
+      pushPayload("en", {
+        id: "n3b",
+        type: "received_invoice",
+        body: '{"file":"a.xml","receivedId":"rec-1"}',
+        invoiceId: null,
+      }).url,
+    ).toBe("/received/rec-1");
+    expect(
       pushPayload("en", { id: "n4", type: "poll_failed", body: '{"code":"x"}', invoiceId: null })
         .url,
     ).toBe("/notifications");
